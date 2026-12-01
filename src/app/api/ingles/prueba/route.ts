@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   if (user) return NextResponse.json({ error: "Ya iniciaste sesión; recarga la página." }, { status: 409 });
 
   if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: "Elim English no está configurado" }, { status: 500 });
+    return NextResponse.json({ error: "La tutora no está configurada" }, { status: 500 });
   }
 
   const cfg = inglesConfig();

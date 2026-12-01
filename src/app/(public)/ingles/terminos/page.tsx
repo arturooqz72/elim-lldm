@@ -5,8 +5,8 @@ import { inglesConfig, inglesPaquetes, pagosActivos } from "@/lib/ingles/config"
 import { ETIQUETA_PAQUETE, formatoPrecio } from "@/lib/ingles/etiquetas";
 
 export const metadata: Metadata = {
-  title: "Términos de Elim English — Elim LLDM",
-  description: "Términos de uso y política de reembolso del tutor de inglés Elim English.",
+  title: "Términos de la Tutora de Idiomas — Elim LLDM",
+  description: "Términos de uso y política de reembolso de la Tutora de Idiomas de Elim LLDM.",
 };
 
 const CORREO = "contacto@elimlldm.net";
@@ -43,16 +43,16 @@ export default function InglesTerminosPage() {
             <FileText size={24} style={{ color: "var(--color-primary)" }} />
           </div>
           <h1 className="text-4xl font-bold mb-3" style={{ color: "var(--color-text)" }}>
-            Términos de Elim English
+            Términos de la Tutora de Idiomas
           </h1>
           <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
             Última actualización: {ACTUALIZADA}
           </p>
         </div>
 
-        <Seccion titulo="Qué es Elim English">
+        <Seccion titulo="Qué es la Tutora de Idiomas">
           <p>
-            Elim English es un tutor de inglés por chat que funciona con inteligencia artificial. Sirve para practicar
+            La Tutora de Idiomas es una tutora por chat que funciona con inteligencia artificial (por ahora enseña inglés). Sirve para practicar
             conversación, situaciones de la vida diaria, gramática y vocabulario. Es una herramienta de práctica: no es
             un curso certificado ni sustituye a un maestro, y la tutora puede equivocarse.
           </p>
@@ -60,7 +60,7 @@ export default function InglesTerminosPage() {
 
         <Seccion titulo="Cuenta y uso aceptable">
           <ul className="list-disc pl-5 flex flex-col gap-2">
-            <li>Necesitas una cuenta de Elim LLDM con sesión iniciada para usar Elim English.</li>
+            <li>Necesitas una cuenta de Elim LLDM con sesión iniciada para usar la Tutora de Idiomas.</li>
             <li>
               Úsalo para aprender inglés con respeto. No envíes contenido ofensivo, datos personales sensibles ni
               información de otras personas.
@@ -109,7 +109,7 @@ export default function InglesTerminosPage() {
           <Seccion titulo="Servicio gratuito">
             <ul className="list-disc pl-5 flex flex-col gap-2">
               <li>
-                Por ahora Elim English es gratuito y no hay compras disponibles: no se te cobrará nada ni se te pedirán
+                Por ahora la Tutora de Idiomas es gratuita y no hay compras disponibles: no se te cobrará nada ni se te pedirán
                 datos de pago.
               </li>
               <li>
@@ -192,7 +192,7 @@ export default function InglesTerminosPage() {
 
         <p className="text-center text-sm">
           <Link href="/ingles" style={enlace}>
-            ← Volver a Elim English
+            ← Volver a la Tutora de Idiomas
           </Link>
         </p>
       </div>

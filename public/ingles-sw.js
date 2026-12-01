@@ -122,7 +122,7 @@ self.addEventListener("push", (event) => {
     datos = { body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(datos.title || "Elim English", {
+    self.registration.showNotification(datos.title || "Tutora de Idiomas", {
       body: datos.body || "Tu reto de inglés de hoy te espera 📖",
       icon: "/ingles/icons/icon-192.png",
       badge: "/ingles/icons/icon-192.png",

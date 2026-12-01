@@ -6,10 +6,10 @@ import { InglesPwa } from "@/components/ingles/InglesPwa";
 // layout raíz (Elim Radio) solo en las páginas de /ingles.
 export const metadata: Metadata = {
   manifest: "/ingles/manifest.webmanifest",
-  applicationName: "Elim English",
+  applicationName: "Tutora de Idiomas",
   appleWebApp: {
     capable: true,
-    title: "Elim English",
+    title: "Tutora de Idiomas",
     // Barra negra sólida: el contenido empieza debajo de la hora y la batería.
     statusBarStyle: "black",
   },

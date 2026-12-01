@@ -51,7 +51,7 @@ export const NAV_LINKS: NavLink[] = [
   { href: "/elimplay", label: "ElimPlay", icon: Music, enMas: true },
   { href: "/videos", label: "Videos", icon: Video, enMas: true },
   { href: "/elim-ia", label: "Elim IA", icon: Bot },
-  { href: "/ingles", label: "Elim English", icon: GraduationCap },
+  { href: "/ingles", label: "Tutora de Idiomas", icon: GraduationCap },
   { href: "/opiniones", label: "Opiniones", icon: MessageSquareText, enMas: true },
   { href: "/contacto", label: "Contáctanos", icon: Mail, enMas: true },
 ];

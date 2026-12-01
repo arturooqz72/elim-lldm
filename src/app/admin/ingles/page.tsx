@@ -8,7 +8,7 @@ import { SeccionEnganche } from "./SeccionEnganche";
 import { leerEstadisticasEnganche } from "@/lib/ingles/estadisticas-enganche.server";
 import { inglesConfig, pagosActivos } from "@/lib/ingles/config";
 
-export const metadata = { title: "Estadísticas de Elim English — Admin" };
+export const metadata = { title: "Estadísticas de la Tutora de Idiomas — Admin" };
 
 const RANGOS = [7, 14, 30] as const;
 
@@ -55,7 +55,7 @@ export default async function EstadisticasInglesPage({ searchParams }: { searchP
       <div className="flex items-center gap-3 mb-2">
         <GraduationCap size={22} style={{ color: "var(--color-primary)" }} />
         <h1 className="text-2xl font-bold" style={{ color: "var(--color-text)" }}>
-          Estadísticas de Elim English
+          Estadísticas de la Tutora de Idiomas
         </h1>
       </div>
       <p className="text-sm mb-6" style={{ color: "var(--color-text-muted)" }}>

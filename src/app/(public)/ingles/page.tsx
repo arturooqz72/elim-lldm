@@ -11,7 +11,7 @@ import { InglesNombre } from "@/components/ingles/InglesNombre";
 import { alAzar, SALUDOS_NUEVOS, saludoDeRegreso } from "@/lib/ingles/saludos";
 import type { EncuestaRespuesta, EncuestaTipo, EncuestasUsuario, InglesMensaje, InglesPerfil, Profile } from "@/types";
 
-export const metadata = { title: "Elim English — Elim LLDM" };
+export const metadata = { title: "Tutora de Idiomas — Elim LLDM" };
 
 const PERFIL_INICIAL: InglesPerfil = { nivel: "principiante", modo: "conversacion", situacion: "restaurante" };
 

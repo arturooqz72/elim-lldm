@@ -47,7 +47,7 @@ const NAV: ItemNav[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/en-linea", label: "En línea ahora", icon: Activity },
   { href: "/admin/historial", label: "Historial de visitas", icon: History },
-  { href: "/admin/ingles", label: "Elim English", icon: GraduationCap },
+  { href: "/admin/ingles", label: "Tutora de Idiomas", icon: GraduationCap },
   { href: "/admin/radio", label: "App de la Radio", icon: Smartphone },
   { href: "/admin/usuarios", label: "Usuarios", icon: Users },
   { href: "/admin/platikas", label: "Estudio en Vivo", icon: Mic },

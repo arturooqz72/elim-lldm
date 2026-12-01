@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return NextResponse.json({ error: "Elim English no está configurado" }, { status: 500 });
+  if (!apiKey) return NextResponse.json({ error: "La tutora no está configurada" }, { status: 500 });
 
   const cfg = inglesConfig();
   const body = (await request.json().catch(() => null)) as

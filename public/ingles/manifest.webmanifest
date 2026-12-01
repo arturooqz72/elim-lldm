@@ -1,7 +1,7 @@
 {
   "id": "/ingles",
-  "name": "Elim English",
-  "short_name": "Elim English",
+  "name": "Tutora de Idiomas",
+  "short_name": "Tutora de Idiomas",
   "description": "Practica inglés con tu tutora de IA: conversación, situaciones reales, gramática, vocabulario y pronunciación.",
   "lang": "es",
   "start_url": "/ingles",

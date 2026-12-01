@@ -30,10 +30,10 @@ export function InglesEncabezado({ subtitulo, children, separacionAncha = "gap-3
         </div>
         <div className="min-w-0">
           <h1
-            className="text-[15px] min-[400px]:text-base font-bold whitespace-nowrap"
+            className="text-[15px] min-[400px]:text-base font-bold truncate"
             style={{ color: "var(--color-text)" }}
           >
-            Elim English
+            Tutora de Idiomas
           </h1>
           <p className="text-xs truncate" style={{ color: "var(--color-text-muted)" }}>
             {subtitulo}

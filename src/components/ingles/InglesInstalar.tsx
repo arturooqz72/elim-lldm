@@ -27,7 +27,7 @@ interface Props {
  * - iPhone / iPad: muestra una mini guía (Compartir → Agregar a inicio).
  * - Ya abierta como app o recién instalada: no se muestra.
  */
-export function InglesInstalar({ nombreApp = "Elim English", color: GOLD = "#f5c842" }: Props = {}) {
+export function InglesInstalar({ nombreApp = "Tutora de Idiomas", color: GOLD = "#f5c842" }: Props = {}) {
   const [listo, setListo] = useState(false);
   const [puedeAvisar, setPuedeAvisar] = useState(false);
   const [instalada, setInstalada] = useState(false);

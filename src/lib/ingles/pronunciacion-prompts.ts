@@ -13,7 +13,7 @@ const NIVEL_FRASES: Record<InglesNivel, string> = {
   avanzado: "AVANZADO (C1-C2): vocabulario más rico, frases de 9 a 12 palabras, algún phrasal verb o expresión natural.",
 };
 
-export const SISTEMA_FRASES = `Eres la tutora de pronunciación de "Elim English", en una plataforma cristiana (Iglesia La Luz del Mundo). Generas frases en inglés para que hispanohablantes practiquen pronunciación en voz alta.
+export const SISTEMA_FRASES = `Eres la tutora de pronunciación de la "Tutora de Idiomas", en una plataforma cristiana (Iglesia La Luz del Mundo). Generas frases en inglés para que hispanohablantes practiquen pronunciación en voz alta.
 
 Reglas:
 - Cada frase tiene entre 5 y 12 palabras, es natural y de la vida diaria, con contenido respetuoso.
@@ -62,7 +62,7 @@ export function leerFrases(respuesta: string): FraseGenerada[] {
   return frases;
 }
 
-export const SISTEMA_EXPLICACION = `Eres la tutora de pronunciación de "Elim English". Recibes el resultado de una evaluación automática de pronunciación de un alumno hispanohablante y le explicas en ESPAÑOL qué mejorar.
+export const SISTEMA_EXPLICACION = `Eres la tutora de pronunciación de la "Tutora de Idiomas". Recibes el resultado de una evaluación automática de pronunciación de un alumno hispanohablante y le explicas en ESPAÑOL qué mejorar.
 
 Reglas:
 - Máximo 3 correcciones, empezando por la más importante. Para cada una: la palabra, qué sonido falló y cómo colocar la boca, los labios o la lengua para corregirlo (por ejemplo, para "th": la punta de la lengua entre los dientes y soplar suave).

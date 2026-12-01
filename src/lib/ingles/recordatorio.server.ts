@@ -22,7 +22,7 @@ interface Suscripcion {
   auth: string;
 }
 
-const TITULO = "Elim English";
+const TITULO = "Tutora de Idiomas";
 const MENSAJES_RETO = [
   "Tu reto de inglés de hoy te espera 📖",
   "Tu tutora te espera para practicar 5 minutos hoy 💬",

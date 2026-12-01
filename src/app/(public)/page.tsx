@@ -287,7 +287,7 @@ export default async function LandingPage() {
                 },
                 {
                   icon: GraduationCap,
-                  title: "Elim English",
+                  title: "Tutora de Idiomas",
                   description:
                     "Practica inglés con una tutora de inteligencia artificial: conversación, situaciones reales, gramática y pronunciación.",
                   href: "/ingles",

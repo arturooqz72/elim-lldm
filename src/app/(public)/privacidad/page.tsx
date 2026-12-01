@@ -79,7 +79,7 @@ export default function PrivacidadPage() {
               navegador que no te identifica. Solo lo ven los administradores y se borra automáticamente a los 90 días.
             </li>
             <li>
-              <strong style={{ color: "var(--color-text)" }}>Elim English:</strong> tu nivel y modo elegidos, tus
+              <strong style={{ color: "var(--color-text)" }}>Tutora de Idiomas:</strong> tu nivel y modo elegidos, tus
               conversaciones con la tutora, los resultados de tus prácticas de pronunciación (frase, puntajes y sonidos a
               mejorar) y, si compras mensajes, el registro de la compra (paquete, monto y fecha). La grabación de tu voz no
               se guarda: solo se usa en el momento para evaluarla.
@@ -103,7 +103,7 @@ export default function PrivacidadPage() {
             publicidad en nuestro nombre.
           </p>
           <p>
-            En Elim English: tus mensajes a la tutora se envían a Anthropic (el proveedor de inteligencia artificial) para
+            En la Tutora de Idiomas: tus mensajes a la tutora se envían a Anthropic (el proveedor de inteligencia artificial) para
             generar la respuesta; en el modo Pronunciación, tu grabación se envía a Microsoft Azure solo para evaluarla y no
             se almacena; y los pagos los procesa Stripe, así que nunca vemos ni guardamos los datos de tu tarjeta.
           </p>

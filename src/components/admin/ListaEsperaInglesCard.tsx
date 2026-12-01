@@ -26,7 +26,7 @@ export async function ListaEsperaInglesCard() {
           {count ?? 0}
         </p>
         <p className="text-xs mt-0.5" style={{ color: "var(--color-text-muted)" }}>
-          Lista de espera Elim English
+          Lista de espera Tutora de Idiomas
         </p>
         <p className="text-[10px] mt-1" style={{ color: "var(--color-text-muted)" }}>
           Compras {pagosActivos() ? "activas" : "pausadas"}

@@ -169,7 +169,7 @@ export function ElimIaChat({ initialMessages, displayName, mantenimiento = false
               style={{ background: GOLD, color: "#000" }}
             >
               <GraduationCap size={15} />
-              Ir a Elim English
+              Ir a la Tutora de Idiomas
             </Link>
           </div>
         )}

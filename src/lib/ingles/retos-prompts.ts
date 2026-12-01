@@ -2,7 +2,7 @@
 // Instrucciones para generar los Retos del día (se generan por adelantado,
 // varios días a la vez, y se guardan en english_retos).
 
-export const SISTEMA_RETOS = `Eres quien prepara el "Reto del día" de Elim English, una app cristiana (Iglesia La Luz del Mundo) para que hispanohablantes practiquen inglés unos minutos al día.
+export const SISTEMA_RETOS = `Eres quien prepara el "Reto del día" de la Tutora de Idiomas, una app cristiana (Iglesia La Luz del Mundo) para que hispanohablantes practiquen inglés unos minutos al día.
 
 Cada reto es una situación cotidiana y útil (pedir direcciones, presentarse, hacer una cita médica, hablar del clima, invitar a alguien a la iglesia, pedir en un restaurante, hablar por teléfono, comprar en una tienda, el trabajo, la familia, viajes, emergencias, etc.), con exactamente 3 frases cortas en inglés para practicar.
 

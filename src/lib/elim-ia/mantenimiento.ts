@@ -5,7 +5,7 @@
 // Solo servidor: el layout público pasa el valor al menú como prop.
 
 export const MENSAJE_MANTENIMIENTO =
-  "Elim IA está en mantenimiento. Volveremos pronto. Mientras tanto, puedes practicar inglés en Elim English.";
+  "Elim IA está en mantenimiento. Volveremos pronto. Mientras tanto, puedes practicar inglés con la Tutora de Idiomas.";
 
 export function elimIaEnMantenimiento(): boolean {
   return process.env.ELIM_IA_MAINTENANCE === "true";

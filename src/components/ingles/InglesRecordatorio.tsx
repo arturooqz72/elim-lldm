@@ -11,7 +11,7 @@ const GOLD = "#f5c842";
 const CLAVE_POSPUESTO = "elim-english-recordatorio-pospuesto";
 const DIAS_POSPUESTO = 3;
 const INTRO_IPHONE =
-  "En iPhone, los recordatorios solo funcionan si Elim English está en tu pantalla de inicio (iOS 16.4 o más nuevo). Después ábrela desde ahí y toca la campana 🔔.";
+  "En iPhone, los recordatorios solo funcionan si la Tutora de Idiomas está en tu pantalla de inicio (iOS 16.4 o más nuevo). Después ábrela desde ahí y toca la campana 🔔.";
 
 function pospuesto(): boolean {
   try {

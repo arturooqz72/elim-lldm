@@ -16,7 +16,7 @@ export function InglesRetoLogro({ racha }: { racha: InglesRacha }) {
   useEffect(() => setEnlace(`${window.location.origin}/ingles`), []);
 
   const n = Math.max(1, racha.actual);
-  const texto = `Llevo ${dias(n)} practicando inglés en Elim English ${enlace}`;
+  const texto = `Llevo ${dias(n)} practicando inglés con la Tutora de Idiomas de Elim LLDM ${enlace}`;
 
   return (
     <div
