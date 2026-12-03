@@ -6,6 +6,7 @@ import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { inglesConfig } from "./config";
 import type { InglesMensaje } from "@/types";
+import type { Idioma } from "./idiomas";
 
 /** Cookie httpOnly con el identificador anónimo (uuid) del visitante. */
 export const COOKIE_PRUEBA = "elim_en_prueba";
@@ -50,7 +51,7 @@ export interface EstadoPrueba {
 }
 
 /** Conversación y mensajes restantes del visitante (para /ingles sin sesión). */
-export async function leerPrueba(admin: SupabaseClient, anonId: string | null): Promise<EstadoPrueba> {
+export async function leerPrueba(admin: SupabaseClient, anonId: string | null, idioma: Idioma): Promise<EstadoPrueba> {
   const { pruebaMensajes: total, pruebaVoz } = inglesConfig();
   if (!anonId) return { mensajes: [], restantes: total, vozRestantes: pruebaVoz, reclamado: false };
 
@@ -60,6 +61,7 @@ export async function leerPrueba(admin: SupabaseClient, anonId: string | null): 
       .from("english_prueba_mensajes")
       .select("id, role, content")
       .eq("anon_id", anonId)
+      .eq("idioma", idioma)
       .order("created_at")
       .limit(50),
   ]);

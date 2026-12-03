@@ -4,6 +4,7 @@
 // hispanohablantes que seguimos en el progreso.
 
 import type { InglesSonido, PronPalabra } from "@/types";
+import type { Idioma } from "./idiomas";
 
 /** Debajo de este puntaje un fonema cuenta como fallado. */
 export const UMBRAL_FONEMA = 60;
@@ -28,8 +29,21 @@ const POR_FONEMA: Record<string, InglesSonido> = {
 /** school, speak, star…: la s seguida de consonante al inicio de la palabra. */
 const S_INICIAL = /^s[cklmnptw]/i;
 
-/** Sonidos fallados en un intento (sin repetir), en el orden en que aparecen. */
-export function sonidosFallados(palabras: PronPalabra[]): InglesSonido[] {
+/**
+ * Sonidos fallados en un intento (sin repetir), en el orden en que aparecen.
+ * En francés Azure no dice qué fonema es cada uno (solo su puntaje): si
+ * alguna palabra salió mal, cuenta como fallado el sonido que practicaba la
+ * frase (`sonidoFrase`, del modo Pronunciación; en las tarjetas del chat no hay).
+ */
+export function sonidosFallados(
+  palabras: PronPalabra[],
+  idioma: Idioma = "en",
+  sonidoFrase: InglesSonido | null = null,
+): InglesSonido[] {
+  if (idioma !== "en") {
+    const fallo = palabras.some((p) => p.error === "Omission" || (p.error !== "Insertion" && p.puntaje < UMBRAL_FONEMA));
+    return fallo && sonidoFrase ? [sonidoFrase] : [];
+  }
   const encontrados = new Set<InglesSonido>();
   for (const p of palabras) {
     if (p.error === "Insertion") continue;

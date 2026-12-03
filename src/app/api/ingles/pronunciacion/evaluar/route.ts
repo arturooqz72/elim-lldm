@@ -4,7 +4,8 @@ import { azureConfigurado } from "@/lib/ingles/azure.server";
 import { leerProgreso } from "@/lib/ingles/progreso.server";
 import { leerSaldo } from "@/lib/ingles/saldo.server";
 import { apartarVoz, devolverVoz, evaluarYExplicar, leerAudio, respuestaSinEvaluar } from "@/lib/ingles/voz.server";
-import type { InglesNivel } from "@/types";
+import { idiomaO } from "@/lib/ingles/idiomas";
+import type { InglesNivel, InglesSonido } from "@/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -34,12 +35,14 @@ export async function POST(request: Request) {
   const admin = await createServiceClient();
   const { data: frase } = await admin
     .from("english_pron_frases")
-    .select("id, texto, nivel")
+    .select("id, texto, nivel, idioma, sonido")
     .eq("id", fraseId)
     .eq("user_id", user.id)
     .maybeSingle();
   if (!frase) return NextResponse.json({ error: "Frase no encontrada" }, { status: 404 });
-  const { texto, nivel } = frase as { id: string; texto: string; nivel: InglesNivel };
+  const fila = frase as { id: string; texto: string; nivel: InglesNivel; idioma: string; sonido: InglesSonido | null };
+  const { texto, nivel, sonido } = fila;
+  const idioma = idiomaO(fila.idioma);
 
   const apartado = await apartarVoz(admin, user.id);
   if (!apartado) return NextResponse.json({ error: "No se pudo verificar tus intentos de voz" }, { status: 500 });
@@ -47,7 +50,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ estado: "limite_voz", saldo: await leerSaldo(admin, user.id) });
   }
 
-  const evaluado = await evaluarYExplicar(audio.wav, texto, nivel);
+  const evaluado = await evaluarYExplicar(audio.wav, texto, nivel, idioma, sonido);
   if (!evaluado.ok) {
     await devolverVoz(admin, user.id, apartado.dia);
     if (evaluado.tipo === "error") console.error("Elim English — error de Azure:", evaluado.detalle);
@@ -58,6 +61,7 @@ export async function POST(request: Request) {
   const { error: insertError } = await admin.from("english_pron_intentos").insert({
     user_id: user.id,
     frase_id: fraseId,
+    idioma,
     texto,
     nivel,
     puntaje: resultado.puntaje,
@@ -71,6 +75,6 @@ export async function POST(request: Request) {
   });
   if (insertError) console.error("Elim English — no se guardó el intento:", insertError.message);
 
-  const [saldo, progreso] = await Promise.all([leerSaldo(admin, user.id), leerProgreso(admin, user.id)]);
+  const [saldo, progreso] = await Promise.all([leerSaldo(admin, user.id), leerProgreso(admin, user.id, idioma)]);
   return NextResponse.json({ estado: "ok", resultado, saldo, progreso });
 }

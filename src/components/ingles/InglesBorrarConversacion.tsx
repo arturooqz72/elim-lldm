@@ -2,15 +2,22 @@
 
 import { Trash2 } from "lucide-react";
 import type { InglesModo } from "@/types";
+import type { Idioma } from "@/lib/ingles/idiomas";
 
-/** Botón del encabezado que borra la conversación del modo abierto. */
-export function InglesBorrarConversacion({ modo, onBorrada }: { modo: InglesModo; onBorrada: (modo: InglesModo) => void }) {
+interface Props {
+  modo: InglesModo;
+  idioma: Idioma;
+  onBorrada: (modo: InglesModo) => void;
+}
+
+/** Botón del encabezado que borra la conversación del modo (y el idioma) abierto. */
+export function InglesBorrarConversacion({ modo, idioma, onBorrada }: Props) {
   async function borrar() {
     if (!confirm("¿Borrar la conversación de este modo? Esto no devuelve mensajes ya usados.")) return;
     await fetch("/api/ingles/clear", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ modo }),
+      body: JSON.stringify({ modo, idioma }),
     });
     onBorrada(modo);
   }

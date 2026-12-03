@@ -47,7 +47,11 @@ export function useEnvioTutora(o: Opciones) {
       const res = await fetch(delReto ? "/api/ingles/reto" : "/api/ingles/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(delReto ? { message: texto, nivel: o.perfil.nivel } : { message: texto, ...o.perfil }),
+        body: JSON.stringify(
+          delReto
+            ? { message: texto, nivel: o.perfil.nivel, idioma: o.perfil.idioma }
+            : { message: texto, ...o.perfil },
+        ),
       });
       const data = (await res.json()) as RespuestaChat;
       const { reply, ...resto } = data;

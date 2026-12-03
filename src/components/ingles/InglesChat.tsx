@@ -19,7 +19,9 @@ import { useEnvioTutora } from "./useEnvioTutora";
 import { InglesBorrarConversacion } from "./InglesBorrarConversacion";
 import { InglesAvisoRecordatorio, InglesCampana } from "./InglesRecordatorio";
 import { VozContext, type ContextoVoz } from "./contextoVoz";
-import { agrupar, bienvenidaReto, type ChatMsg } from "./chatAyudas";
+import { SelectorIdioma } from "./SelectorIdioma";
+import { INFO_IDIOMA } from "@/lib/ingles/idiomas";
+import { agrupar, bienvenidaReto, guardarPerfil, type ChatMsg } from "./chatAyudas";
 import { BIENVENIDA, SUGERENCIAS } from "@/lib/ingles/etiquetas";
 import type {
   EncuestasUsuario,
@@ -88,6 +90,7 @@ export function InglesChat(props: Props) {
   const voz = useMemo<ContextoVoz>(
     () => ({
       prueba: false,
+      idioma: perfil.idioma,
       nivel: perfil.nivel,
       maxSegundos: props.pronMaxSegundos,
       restantes: saldo.vozRestantes,
@@ -96,10 +99,11 @@ export function InglesChat(props: Props) {
       },
       alLimite: () => setLimiteVoz(true),
     }),
-    [perfil.nivel, props.pronMaxSegundos, saldo.vozRestantes],
+    [perfil.idioma, perfil.nivel, props.pronMaxSegundos, saldo.vozRestantes],
   );
 
   const { saludo, fijar, tocar } = useSaludoTutora({
+    idioma: perfil.idioma,
     inicial: props.saludoInicial,
     agregarLocales: (nuevos, deBoton) =>
       setMensajes((prev) => {
@@ -146,12 +150,9 @@ export function InglesChat(props: Props) {
   function cambiarPerfil(nuevo: InglesPerfil) {
     setPerfil(nuevo);
     setEnReto(false);
-    void fetch("/api/ingles/perfil", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(nuevo),
-    });
+    void guardarPerfil(nuevo);
   }
+  const lengua = INFO_IDIOMA[perfil.idioma].minuscula;
 
   const pron = !enReto && perfil.modo === "pronunciacion";
   const conSaludo = Boolean(saludo) && !pron && !enReto && !limite;
@@ -170,11 +171,13 @@ export function InglesChat(props: Props) {
         {!pron && !enReto && (
           <InglesBorrarConversacion
             modo={perfil.modo}
+            idioma={perfil.idioma}
             onBorrada={(modo) => setMensajes((prev) => ({ ...prev, [modo]: [] }))}
           />
         )}
       </InglesEncabezado>
 
+      <SelectorIdioma idioma={perfil.idioma} guardar={(idioma) => guardarPerfil({ ...perfil, idioma })} />
       <InglesOpciones perfil={perfil} onCambiar={cambiarPerfil} />
 
       <div className="px-5 py-2 shrink-0" style={{ borderBottom: "1px solid var(--color-border)" }}>
@@ -212,6 +215,7 @@ export function InglesChat(props: Props) {
 
         {pron ? (
           <InglesPronunciacion
+            idioma={perfil.idioma}
             nivel={perfil.nivel}
             maxSegundos={props.pronMaxSegundos}
             saldo={saldo}
@@ -225,10 +229,14 @@ export function InglesChat(props: Props) {
           <VozContext.Provider value={voz}>
             <InglesMensajes
               mensajes={actuales}
-              bienvenida={enReto && reto ? bienvenidaReto(reto) : conSaludo ? null : BIENVENIDA[perfil.modo]}
+              bienvenida={
+                enReto && reto ? bienvenidaReto(reto, perfil.idioma) : conSaludo ? null : BIENVENIDA[perfil.idioma][perfil.modo]
+              }
               escribiendo={loading}
               sugerencias={
-                limite || enReto || conSaludo ? undefined : SUGERENCIAS[perfil.modo as keyof typeof SUGERENCIAS]
+                limite || enReto || conSaludo || perfil.modo === "pronunciacion"
+                  ? undefined
+                  : SUGERENCIAS[perfil.idioma][perfil.modo]
               }
               onSugerencia={(t) => void enviar(t)}
             />
@@ -242,6 +250,7 @@ export function InglesChat(props: Props) {
                   "principiante",
                 ]}
                 onBoton={tocar}
+                idioma={perfil.idioma}
               />
             )}
           </VozContext.Provider>
@@ -278,8 +287,8 @@ export function InglesChat(props: Props) {
           limite
             ? "Llegaste al límite de hoy"
             : enReto
-              ? "Escribe la frase del reto en inglés..."
-              : "Escribe en inglés..."
+              ? `Escribe la frase del reto en ${lengua}...`
+              : `Escribe en ${lengua}...`
         }
         maxCaracteres={maxCaracteres}
         conCaja={!pron}

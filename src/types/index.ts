@@ -1,3 +1,5 @@
+import type { Idioma } from "@/lib/ingles/idiomas";
+
 export type Role = "admin" | "anfitrion" | "participante" | "moderador" | "super_moderador";
 
 export type PláticaStatus = "scheduled" | "backstage" | "live" | "ended";
@@ -534,7 +536,7 @@ export interface PalabraVozTikTok {
   alineacion: PalabraVozAlineacion;
 }
 
-// ── Elim English (tutor de inglés con IA, /ingles) ─────────────────────────────
+// ── Tutora de Idiomas (antes Elim English; inglés y francés con IA, /ingles) ───
 
 export type InglesNivel = "principiante" | "intermedio" | "avanzado";
 export type InglesModo = "conversacion" | "situaciones" | "gramatica" | "vocabulario" | "pronunciacion";
@@ -542,6 +544,8 @@ export type InglesSituacion = "restaurante" | "entrevista" | "medico" | "aeropue
 export type InglesPaqueteId = "basico" | "grande";
 
 export interface InglesPerfil {
+  /** Idioma que practica ("en" inglés, "fr" francés). */
+  idioma: Idioma;
   nivel: InglesNivel;
   modo: InglesModo;
   situacion: InglesSituacion;
@@ -581,6 +585,7 @@ export interface InglesPaquete {
 // ── Elim English: Reto del día y racha ─────────────────────────────────────────
 
 export interface InglesRetoFrase {
+  /** La frase en el idioma que se practica (se llama "en" porque empezó solo con inglés). */
   en: string;
   es: string;
 }
@@ -614,7 +619,20 @@ export interface InglesRacha {
 // ── Elim English: modo Pronunciación ───────────────────────────────────────────
 
 /** Sonidos difíciles para hispanohablantes que se siguen en el progreso. */
-export type InglesSonido = "th" | "v_b" | "sh_ch" | "r" | "vocales" | "s_inicial";
+export type InglesSonido =
+  | "th"
+  | "v_b"
+  | "sh_ch"
+  | "r"
+  | "vocales"
+  | "s_inicial"
+  // francés
+  | "fr_r"
+  | "fr_u"
+  | "fr_nasal"
+  | "fr_e"
+  | "fr_j"
+  | "fr_enlace";
 
 export interface PronFrase {
   id: string;

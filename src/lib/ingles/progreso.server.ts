@@ -3,15 +3,17 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { InglesSonido, PronFrase, PronProgreso } from "@/types";
+import type { Idioma } from "./idiomas";
 
 const INTENTOS_PROMEDIO = 10;
 const INTENTOS_SONIDOS = 30;
 
-export async function leerProgreso(supabase: SupabaseClient, userId: string): Promise<PronProgreso> {
+export async function leerProgreso(supabase: SupabaseClient, userId: string, idioma: Idioma): Promise<PronProgreso> {
   const { data } = await supabase
     .from("english_pron_intentos")
     .select("puntaje, sonidos_fallados")
     .eq("user_id", userId)
+    .eq("idioma", idioma)
     .order("created_at", { ascending: false })
     .limit(INTENTOS_SONIDOS);
 
@@ -32,11 +34,17 @@ export async function leerProgreso(supabase: SupabaseClient, userId: string): Pr
 }
 
 /** Última frase que se le mostró al usuario en ese nivel (para retomarla). */
-export async function fraseActual(supabase: SupabaseClient, userId: string, nivel: string): Promise<PronFrase | null> {
+export async function fraseActual(
+  supabase: SupabaseClient,
+  userId: string,
+  nivel: string,
+  idioma: Idioma,
+): Promise<PronFrase | null> {
   const { data } = await supabase
     .from("english_pron_frases")
     .select("id, texto, traduccion, sonido")
     .eq("user_id", userId)
+    .eq("idioma", idioma)
     .eq("nivel", nivel)
     .not("mostrada_at", "is", null)
     .order("mostrada_at", { ascending: false })

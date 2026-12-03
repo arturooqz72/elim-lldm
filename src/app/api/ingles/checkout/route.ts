@@ -38,7 +38,7 @@ export async function POST(request: Request) {
             unit_amount: paquete.precioCentavos,
             product_data: {
               name: `Tutora de Idiomas — ${ETIQUETA_PAQUETE[paquete.id]}`,
-              description: `${paquete.mensajes} mensajes con la tutora de inglés`,
+              description: `${paquete.mensajes} mensajes con la Tutora de Idiomas`,
             },
           },
         },

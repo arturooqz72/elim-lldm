@@ -1,5 +1,5 @@
 import type { EstadisticasEnganche } from "@/lib/ingles/estadisticas-enganche.server";
-import { ETIQUETA_BOTON, type BotonRapido } from "@/lib/ingles/saludos";
+import { etiquetaBoton, type BotonRapido } from "@/lib/ingles/saludos";
 import { BotonPushPrueba } from "./BotonPushPrueba";
 
 const borde = { background: "var(--color-surface)", border: "1px solid var(--color-border)" };
@@ -82,7 +82,7 @@ export function SeccionEnganche({ datos }: { datos: EstadisticasEnganche }) {
         <Tabla columnas={["Botón", "Toques", "Personas"]}>
           {BOTONES.map((b) => (
             <tr key={b} style={fila}>
-              <td className={`${celda} font-medium`}>{ETIQUETA_BOTON[b]}</td>
+              <td className={`${celda} font-medium`}>{etiquetaBoton(b)}</td>
               <td className={`${celda} tabular-nums`}>{botones[b].toques}</td>
               <td className={`${celda} tabular-nums`}>{botones[b].personas}</td>
             </tr>

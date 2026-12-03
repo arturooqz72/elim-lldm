@@ -16,7 +16,9 @@ import { VozContext, type ContextoVoz } from "./contextoVoz";
 import { InglesSaludo } from "./InglesSaludo";
 import { InglesPruebaVozFin } from "./InglesPruebaVozFin";
 import { useSaludoTutora } from "./useSaludoTutora";
+import { SelectorIdioma } from "./SelectorIdioma";
 import { BIENVENIDA, SUGERENCIAS } from "@/lib/ingles/etiquetas";
+import { INFO_IDIOMA, type Idioma } from "@/lib/ingles/idiomas";
 import type { InglesMensaje, InglesReto } from "@/types";
 
 const GOLD = "#f5c842";
@@ -26,7 +28,8 @@ const CLAVE_PROBAR = "elim-english-probar";
 type ChatMsg = Pick<InglesMensaje, "id" | "role" | "content">;
 const REGISTRO = "/login?returnUrl=%2Fingles&modo=registro";
 // Lo que manda "Probar" en la barra de pronunciación (gasta un mensaje de prueba).
-const PEDIR_FRASE = "Quiero practicar mi pronunciación. Dame una frase corta en inglés para decirla en voz alta.";
+const pedirFrase = (idioma: Idioma) =>
+  `Quiero practicar mi pronunciación. Dame una frase corta en ${INFO_IDIOMA[idioma].minuscula} para decirla en voz alta.`;
 
 interface Props {
   mensajesIniciales: ChatMsg[];
@@ -43,6 +46,7 @@ interface Props {
   reto: InglesReto | null;
   /** Con lo que la tutora abre el chat (ya escrito; elegido en el servidor). */
   saludoInicial: string;
+  idioma: Idioma;
 }
 
 /**
@@ -50,7 +54,7 @@ interface Props {
  * lleva la cuenta de mensajes; aquí solo se muestra lo que responde.
  */
 export function InglesPrueba(props: Props) {
-  const { totalPrueba, gratisDiarios, maxCaracteres } = props;
+  const { totalPrueba, gratisDiarios, maxCaracteres, idioma } = props;
   const [mensajes, setMensajes] = useState<ChatMsg[]>(props.mensajesIniciales);
   const [restantes, setRestantes] = useState(props.reclamadoInicial ? 0 : props.restantesIniciales);
   const [reclamado, setReclamado] = useState(props.reclamadoInicial);
@@ -67,6 +71,7 @@ export function InglesPrueba(props: Props) {
   const voz = useMemo<ContextoVoz>(
     () => ({
       prueba: true,
+      idioma,
       nivel: "principiante",
       maxSegundos: props.pronMaxSegundos,
       restantes: vozRestantes,
@@ -78,7 +83,7 @@ export function InglesPrueba(props: Props) {
         setVozFin(true);
       },
     }),
-    [props.pronMaxSegundos, vozRestantes],
+    [idioma, props.pronMaxSegundos, vozRestantes],
   );
   // App instalada sin sesión y sin prueba empezada: primero la pantalla de
   // entrada (iniciar sesión o probar). Solo se sabe en el cliente.
@@ -118,11 +123,12 @@ export function InglesPrueba(props: Props) {
     else window.location.href = REGISTRO;
   }
   function probarVoz() {
-    if (vozRestantes > 0) void enviar(PEDIR_FRASE);
+    if (vozRestantes > 0) void enviar(pedirFrase(idioma));
     else irACuenta();
   }
 
   const { saludo, fijar, tocar } = useSaludoTutora({
+    idioma,
     inicial: props.saludoInicial,
     agregarLocales: (nuevos) => setMensajes((prev) => [...prev, ...nuevos]),
     abrirPronunciacion: probarVoz,
@@ -148,7 +154,7 @@ export function InglesPrueba(props: Props) {
       const res = await fetch("/api/ingles/prueba", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message: texto }),
+        body: JSON.stringify({ message: texto, idioma }),
       });
       const data = (await res.json()) as {
         estado?: string;
@@ -187,7 +193,7 @@ export function InglesPrueba(props: Props) {
   if (entrada) {
     return (
       <div className="flex flex-col h-full rounded-2xl overflow-hidden" style={marco}>
-        <InglesEncabezado subtitulo="Tu tutora de inglés con IA" />
+        <InglesEncabezado subtitulo="Tu tutora de idiomas con IA" />
         <InglesEntradaApp gratisDiarios={gratisDiarios} puedeProbar={!terminada} onProbar={probar} />
       </div>
     );
@@ -201,6 +207,8 @@ export function InglesPrueba(props: Props) {
           Entrar
         </Link>
       </InglesEncabezado>
+
+      <SelectorIdioma idioma={idioma} />
 
       <div
         className="px-5 py-2 shrink-0 text-xs flex flex-wrap justify-between gap-x-3 gap-y-1"
@@ -225,7 +233,7 @@ export function InglesPrueba(props: Props) {
       {!terminada &&
         !conSaludo &&
         (vozRestantes > 0 ? (
-          <InglesPronunciacionAtajo onAbrir={() => void enviar(PEDIR_FRASE)} accion="Probar" />
+          <InglesPronunciacionAtajo onAbrir={() => void enviar(pedirFrase(idioma))} accion="Probar" />
         ) : esApp ? (
           <InglesPronunciacionAtajo onAbrir={() => setEntrada(true)} accion="Crear cuenta" />
         ) : (
@@ -238,12 +246,17 @@ export function InglesPrueba(props: Props) {
           <InglesMensajes
             mensajes={mensajes}
             escribiendo={loading}
-            bienvenida={conSaludo ? null : BIENVENIDA.conversacion}
-            sugerencias={terminada || conSaludo ? undefined : SUGERENCIAS.conversacion}
+            bienvenida={conSaludo ? null : BIENVENIDA[idioma].conversacion}
+            sugerencias={terminada || conSaludo ? undefined : SUGERENCIAS[idioma].conversacion}
             onSugerencia={(t) => void enviar(t)}
           />
           {conSaludo && saludo && !loading && (
-            <InglesSaludo texto={saludo} botones={["pronunciacion", "platicar", "reto", "principiante"]} onBoton={tocar} />
+            <InglesSaludo
+              texto={saludo}
+              botones={["pronunciacion", "platicar", "reto", "principiante"]}
+              onBoton={tocar}
+              idioma={idioma}
+            />
           )}
         </VozContext.Provider>
 
@@ -272,7 +285,7 @@ export function InglesPrueba(props: Props) {
         bloqueada={terminada}
         enviando={loading}
         placeholder={
-          terminada ? "Crea tu cuenta gratis para seguir" : "Escribe en inglés..."
+          terminada ? "Crea tu cuenta gratis para seguir" : `Escribe en ${INFO_IDIOMA[idioma].minuscula}...`
         }
         maxCaracteres={maxCaracteres}
         textoTerminos="Términos"

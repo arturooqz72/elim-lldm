@@ -4,6 +4,7 @@
 // Docs: learn.microsoft.com/azure/ai-services/speech-service/rest-speech-to-text-short
 
 import type { PronFonema, PronPalabra } from "@/types";
+import { INFO_IDIOMA, type Idioma } from "./idiomas";
 
 export interface EvaluacionAzure {
   puntaje: number;
@@ -52,7 +53,11 @@ export function azureConfigurado(): boolean {
   return Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION);
 }
 
-export async function evaluarPronunciacion(wav: ArrayBuffer, textoReferencia: string): Promise<ResultadoAzure> {
+export async function evaluarPronunciacion(
+  wav: ArrayBuffer,
+  textoReferencia: string,
+  idioma: Idioma = "en",
+): Promise<ResultadoAzure> {
   const clave = process.env.AZURE_SPEECH_KEY;
   const region = process.env.AZURE_SPEECH_REGION;
   if (!clave || !region) return { ok: false, tipo: "error", detalle: "Azure Speech no está configurado" };
@@ -66,7 +71,7 @@ export async function evaluarPronunciacion(wav: ArrayBuffer, textoReferencia: st
   };
   const url =
     `https://${encodeURIComponent(region)}.stt.speech.microsoft.com` +
-    "/speech/recognition/conversation/cognitiveservices/v1?language=en-US&format=detailed";
+    `/speech/recognition/conversation/cognitiveservices/v1?language=${INFO_IDIOMA[idioma].locale}&format=detailed`;
 
   let respuesta: Response;
   try {

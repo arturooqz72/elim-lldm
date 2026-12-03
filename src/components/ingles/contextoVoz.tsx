@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from "react";
 import type { InglesNivel, InglesSaldo } from "@/types";
+import type { Idioma } from "@/lib/ingles/idiomas";
 
 /**
  * Lo que necesitan las tarjetas de voz del chat (🔊/🎤) y que vive en el chat
@@ -10,6 +11,8 @@ import type { InglesNivel, InglesSaldo } from "@/types";
 export interface ContextoVoz {
   /** true en la prueba sin cuenta (1 intento; luego la invitación a crear cuenta). */
   prueba: boolean;
+  /** Idioma que se practica (voz del navegador y validación de las frases). */
+  idioma: Idioma;
   nivel: InglesNivel;
   maxSegundos: number;
   /** Intentos de voz que quedan hoy (o en la prueba). */

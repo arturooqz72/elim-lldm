@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { alAzar, ETIQUETA_BOTON, RESPUESTAS_PLATICAR, RESPUESTAS_PRINCIPIANTE, type BotonRapido } from "@/lib/ingles/saludos";
+import { alAzar, etiquetaBoton, RESPUESTAS_PLATICAR, RESPUESTAS_PRINCIPIANTE, type BotonRapido } from "@/lib/ingles/saludos";
+import type { Idioma } from "@/lib/ingles/idiomas";
 import { registrarEvento } from "./visitante";
 import type { ChatMsg } from "./chatAyudas";
 
 interface Opciones {
+  idioma: Idioma;
   /** Saludo elegido en el servidor (así no cambia al hidratar la página). */
   inicial: string | null;
   /**
@@ -41,7 +43,7 @@ export function useSaludoTutora(o: Opciones) {
     registrarEvento("boton_rapido", boton);
     const contestar = (respuestas: string[]) =>
       fijar([
-        { role: "user", content: ETIQUETA_BOTON[boton] },
+        { role: "user", content: etiquetaBoton(boton, o.idioma) },
         { role: "assistant", content: alAzar(respuestas) },
       ]);
 
@@ -53,10 +55,10 @@ export function useSaludoTutora(o: Opciones) {
       o.abrirReto?.();
     } else if (boton === "platicar") {
       o.alPlaticar?.();
-      contestar(RESPUESTAS_PLATICAR);
+      contestar(RESPUESTAS_PLATICAR[o.idioma]);
     } else {
       o.ponerPrincipiante?.();
-      contestar(RESPUESTAS_PRINCIPIANTE);
+      contestar(RESPUESTAS_PRINCIPIANTE[o.idioma]);
     }
   }
 

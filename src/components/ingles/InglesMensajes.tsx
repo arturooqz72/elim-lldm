@@ -1,6 +1,7 @@
 import { GraduationCap, Loader2, User } from "lucide-react";
 import { piezas } from "@/lib/ingles/frases-chat";
 import { TarjetaFrase } from "./TarjetaFrase";
+import { useVoz } from "./contextoVoz";
 import { TextoConNegritas } from "./TextoConNegritas";
 import type { InglesMensaje } from "@/types";
 
@@ -18,9 +19,10 @@ function recortarJuntoATarjeta(texto: string, trasTarjeta: boolean, antesDeTarje
 
 /** Respuesta de la tutora: texto normal y, donde marcó una frase, su tarjeta de voz. */
 function ContenidoTutora({ mensaje }: { mensaje: ChatMsg }) {
+  const idioma = useVoz()?.idioma ?? "en";
   return (
     <>
-      {piezas(mensaje.content).map((p, i, todas) =>
+      {piezas(mensaje.content, idioma).map((p, i, todas) =>
         p.tipo === "texto" ? (
           // Sin los espacios ni saltos de línea pegados a una tarjeta (dejan huecos).
           <span key={i}>

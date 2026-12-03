@@ -5,6 +5,7 @@ import { inglesConfig } from "@/lib/ingles/config";
 import { promptTutora } from "@/lib/ingles/prompts";
 import { conversar, type MensajeModelo } from "@/lib/ingles/anthropic.server";
 import { limpiarRespuesta } from "@/lib/ingles/frases-chat";
+import { idiomaO } from "@/lib/ingles/idiomas";
 import { anonIdValido, COOKIE_PRUEBA, hashIp, opcionesCookiePrueba } from "@/lib/ingles/prueba.server";
 
 interface Consumo {
@@ -26,8 +27,9 @@ export async function POST(request: Request) {
   }
 
   const cfg = inglesConfig();
-  const body = (await request.json().catch(() => null)) as { message?: string } | null;
+  const body = (await request.json().catch(() => null)) as { message?: string; idioma?: string } | null;
   const message = body?.message?.trim();
+  const idioma = idiomaO(body?.idioma);
   if (!message) return NextResponse.json({ error: "Mensaje vacío" }, { status: 400 });
   if (message.length > cfg.maxCaracteres) {
     return NextResponse.json(
@@ -78,6 +80,7 @@ export async function POST(request: Request) {
     .from("english_prueba_mensajes")
     .select("role, content")
     .eq("anon_id", anonId)
+    .eq("idioma", idioma)
     .order("created_at", { ascending: false })
     .limit(cfg.historial);
   const history = ((historyData ?? []) as MensajeModelo[]).reverse();
@@ -85,7 +88,7 @@ export async function POST(request: Request) {
 
   // 3) Llamar al modelo; si falla, se devuelve el mensaje apartado.
   const respuesta = await conversar(
-    promptTutora("principiante", "conversacion", "restaurante"),
+    promptTutora("principiante", "conversacion", "restaurante", idioma),
     [...history, { role: "user", content: message }],
     cfg.maxTokens,
   );
@@ -95,7 +98,7 @@ export async function POST(request: Request) {
   }
 
   // Como mucho 2 frases marcadas para practicar con la voz (ver frases-chat.ts).
-  const reply = limpiarRespuesta(respuesta);
+  const reply = limpiarRespuesta(respuesta, idioma);
 
   // 4) Guardar la conversación (pregunta siempre antes que la respuesta). El
   // id de la respuesta permite probar la voz con sus frases marcadas.
@@ -103,8 +106,8 @@ export async function POST(request: Request) {
   const { data: guardados, error: insertError } = await admin
     .from("english_prueba_mensajes")
     .insert([
-      { anon_id: anonId, role: "user", content: message, created_at: new Date(ahora).toISOString() },
-      { anon_id: anonId, role: "assistant", content: reply, created_at: new Date(ahora + 1).toISOString() },
+      { anon_id: anonId, idioma, role: "user", content: message, created_at: new Date(ahora).toISOString() },
+      { anon_id: anonId, idioma, role: "assistant", content: reply, created_at: new Date(ahora + 1).toISOString() },
     ])
     .select("id, role");
   if (insertError) console.error("Elim English — no se guardó la prueba:", insertError.message);

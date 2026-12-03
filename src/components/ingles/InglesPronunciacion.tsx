@@ -8,10 +8,12 @@ import { PronunciacionProgreso } from "./PronunciacionProgreso";
 import { PronunciacionResultado } from "./PronunciacionResultado";
 import { escuchar } from "./useEscuchar";
 import type { EncuestaRespuesta, InglesNivel, InglesSaldo, PronFrase, PronProgreso, PronResultado } from "@/types";
+import type { Idioma } from "@/lib/ingles/idiomas";
 
 const GOLD = "#f5c842";
 
 interface Props {
+  idioma: Idioma;
   nivel: InglesNivel;
   maxSegundos: number;
   saldo: InglesSaldo;
@@ -24,7 +26,7 @@ interface Props {
 }
 
 export function InglesPronunciacion(props: Props) {
-  const { nivel, maxSegundos, saldo, fraseInicial, progresoInicial, onSaldo } = props;
+  const { idioma, nivel, maxSegundos, saldo, fraseInicial, progresoInicial, onSaldo } = props;
   const [frase, setFrase] = useState<PronFrase | null>(fraseInicial);
   const [cargandoFrase, setCargandoFrase] = useState(false);
   const [evaluando, setEvaluando] = useState(false);
@@ -44,7 +46,7 @@ export function InglesPronunciacion(props: Props) {
       const res = await fetch("/api/ingles/pronunciacion/frase", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ nivel: paraNivel }),
+        body: JSON.stringify({ nivel: paraNivel, idioma }),
       });
       const data = (await res.json()) as { frase?: PronFrase; error?: string };
       if (!res.ok || !data.frase) throw new Error(data.error ?? "No se pudo preparar una frase");
@@ -55,7 +57,7 @@ export function InglesPronunciacion(props: Props) {
     } finally {
       setCargandoFrase(false);
     }
-  }, []);
+  }, [idioma]);
 
   // Primera frase, o una nueva cuando cambia el nivel.
   useEffect(() => {
@@ -107,7 +109,7 @@ export function InglesPronunciacion(props: Props) {
           </p>
         ) : (
           <>
-            <p className="text-xl font-semibold leading-snug" style={{ color: "var(--color-text)" }} lang="en">
+            <p className="text-xl font-semibold leading-snug" style={{ color: "var(--color-text)" }} lang={idioma}>
               {frase.texto}
             </p>
             <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
@@ -115,7 +117,7 @@ export function InglesPronunciacion(props: Props) {
             </p>
             <button
               type="button"
-              onClick={() => escuchar(frase.texto)}
+              onClick={() => escuchar(frase.texto, idioma)}
               className="self-start flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold"
               style={{ background: `${GOLD}1A`, border: `1px solid ${GOLD}55`, color: GOLD }}
             >

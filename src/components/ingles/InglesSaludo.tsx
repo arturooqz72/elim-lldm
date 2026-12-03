@@ -2,7 +2,8 @@
 
 import { Avatar } from "./InglesMensajes";
 import { TextoConNegritas } from "./TextoConNegritas";
-import { ETIQUETA_BOTON, type BotonRapido } from "@/lib/ingles/saludos";
+import { etiquetaBoton, type BotonRapido } from "@/lib/ingles/saludos";
+import type { Idioma } from "@/lib/ingles/idiomas";
 
 const GOLD = "#f5c842";
 
@@ -10,13 +11,14 @@ interface Props {
   texto: string;
   botones: BotonRapido[];
   onBoton: (boton: BotonRapido) => void;
+  idioma: Idioma;
 }
 
 /**
  * La tutora habla primero: saludo ya escrito (no llama al modelo ni gasta
  * mensajes) con botones de respuesta rápida para no tener que escribir.
  */
-export function InglesSaludo({ texto, botones, onBoton }: Props) {
+export function InglesSaludo({ texto, botones, onBoton, idioma }: Props) {
   // La voz va sola en su fila y resaltada; si los demás quedan impares, el
   // último también ocupa la fila completa (ninguno queda solo a la mitad).
   const otros = botones.filter((b) => b !== "pronunciacion");
@@ -50,7 +52,7 @@ export function InglesSaludo({ texto, botones, onBoton }: Props) {
                 : { background: `${GOLD}14`, border: `1px solid ${GOLD}55`, color: "var(--color-text)" }
             }
           >
-            {ETIQUETA_BOTON[b]}
+            {etiquetaBoton(b, idioma)}
           </button>
         ))}
       </div>

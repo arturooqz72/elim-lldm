@@ -82,7 +82,7 @@ export function InglesAvisoRecordatorio({ mostrar }: { mostrar: boolean }) {
         aria-label="Recordatorio diario"
       >
         <p className="text-sm font-semibold" style={{ color: "var(--color-text)" }}>
-          ¿Quieres que te recuerde tu reto diario de inglés? 🔔
+          ¿Quieres que te recuerde tu reto diario? 🔔
         </p>
         <div className="flex flex-wrap gap-2">
           <button

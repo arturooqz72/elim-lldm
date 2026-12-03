@@ -15,7 +15,7 @@ export function InglesNombre() {
       className="flex flex-col h-full rounded-2xl overflow-hidden"
       style={{ background: "var(--color-surface)", border: `1px solid ${GOLD}33` }}
     >
-      <InglesEncabezado subtitulo="Tu tutora de inglés con IA" />
+      <InglesEncabezado subtitulo="Tu tutora de idiomas con IA" />
       <div className="flex-1 overflow-y-auto px-5 py-8 flex flex-col items-center">
         <PedirNombre onListo={() => window.location.replace("/ingles")} />
       </div>

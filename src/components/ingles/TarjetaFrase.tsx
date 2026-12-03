@@ -38,7 +38,7 @@ function reloj(s: number): string {
  */
 export function TarjetaFrase({ texto, mensajeId, indice }: Props) {
   const voz = useVoz();
-  const { disponible, hablando, leer } = useEscuchar();
+  const { disponible, hablando, leer } = useEscuchar(voz?.idioma);
   const [evaluando, setEvaluando] = useState(false);
   const [resultado, setResultado] = useState<PronResultado | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +107,7 @@ export function TarjetaFrase({ texto, mensajeId, indice }: Props) {
       className="my-2 rounded-xl px-2.5 py-2.5 flex flex-col gap-2 whitespace-normal"
       style={{ background: `${GOLD}12`, border: `1px solid ${GOLD}55` }}
     >
-      <p className="text-base font-semibold leading-snug" style={{ color: "var(--color-text)" }} lang="en">
+      <p className="text-base font-semibold leading-snug" style={{ color: "var(--color-text)" }} lang={voz?.idioma ?? "en"}>
         {texto}
       </p>
 

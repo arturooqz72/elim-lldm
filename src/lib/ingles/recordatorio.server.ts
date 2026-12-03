@@ -24,9 +24,9 @@ interface Suscripcion {
 
 const TITULO = "Tutora de Idiomas";
 const MENSAJES_RETO = [
-  "Tu reto de inglés de hoy te espera 📖",
+  "Tu reto del día te espera 📖",
   "Tu tutora te espera para practicar 5 minutos hoy 💬",
-  "📖 Hay un reto nuevo de inglés para hoy. ¿Lo hacemos?",
+  "📖 Hay un reto nuevo para hoy. ¿Lo hacemos?",
 ];
 
 function mensajeRacha(dias: number): string {
@@ -93,7 +93,15 @@ export async function enviarRecordatorios(admin: SupabaseClient): Promise<Result
   if (ids.length === 0) return resultado;
 
   const practicaron = await practicaronHoy(admin, ids, dia);
-  const reto = await leerReto(admin, dia);
+  // El reto que se menciona es el del idioma que cada quien practica.
+  const [retoEn, retoFr, { data: perfiles }] = await Promise.all([
+    leerReto(admin, "en", dia),
+    leerReto(admin, "fr", dia),
+    admin.from("english_perfiles").select("user_id, idioma").in("user_id", ids),
+  ]);
+  const enFrances = new Set(
+    ((perfiles ?? []) as { user_id: string; idioma: string }[]).filter((p) => p.idioma === "fr").map((p) => p.user_id),
+  );
 
   for (const userId of ids) {
     if (practicaron.has(userId)) {
@@ -116,6 +124,7 @@ export async function enviarRecordatorios(admin: SupabaseClient): Promise<Result
     }
 
     const cuerpo = tipo === "racha" ? mensajeRacha(racha.actual) : alAzar(MENSAJES_RETO);
+    const reto = enFrances.has(userId) ? retoFr : retoEn;
     const entregados = await mandarA(admin, porPersona.get(userId)!, {
       title: TITULO,
       body: reto && tipo === "reto" ? `${cuerpo}\n${reto.titulo}` : cuerpo,

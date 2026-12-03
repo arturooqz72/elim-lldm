@@ -3,6 +3,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { esModo, esNivel, esSituacion, inglesConfig, inglesPaquetes } from "@/lib/ingles/config";
 import { limpiarRespuesta } from "@/lib/ingles/frases-chat";
 import { promptTutora } from "@/lib/ingles/prompts";
+import { idiomaO } from "@/lib/ingles/idiomas";
 import { leerRacha } from "@/lib/ingles/retos.server";
 import { saldoTrasMensaje } from "@/lib/ingles/saldo.server";
 
@@ -29,10 +30,11 @@ export async function POST(request: Request) {
 
   const cfg = inglesConfig();
   const body = (await request.json().catch(() => null)) as
-    | { message?: string; nivel?: string; modo?: string; situacion?: string }
+    | { message?: string; idioma?: string; nivel?: string; modo?: string; situacion?: string }
     | null;
 
   const message = body?.message?.trim();
+  const idioma = idiomaO(body?.idioma);
   const nivel = esNivel(body?.nivel) ? body.nivel : "principiante";
   const modo = esModo(body?.modo) ? body.modo : "conversacion";
   const situacion = esSituacion(body?.situacion) ? body.situacion : "restaurante";
@@ -65,12 +67,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ estado: "limite_alcanzado", saldo, paquetes: inglesPaquetes() });
   }
 
-  // 2) Solo los últimos mensajes de este modo, no todo el historial.
+  // 2) Solo los últimos mensajes de este modo e idioma, no todo el historial.
   const { data: historyData } = await supabase
     .from("english_mensajes")
     .select("role, content")
     .eq("user_id", user.id)
     .eq("modo", modo)
+    .eq("idioma", idioma)
     .order("created_at", { ascending: false })
     .limit(cfg.historial);
 
@@ -95,7 +98,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model: cfg.modelo,
         max_tokens: cfg.maxTokens,
-        system: promptTutora(nivel, modo, situacion),
+        system: promptTutora(nivel, modo, situacion, idioma),
         messages: [...history, { role: "user", content: message }],
       }),
     });
@@ -123,7 +126,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "La tutora no generó una respuesta. Tu mensaje no se cobró." }, { status: 502 });
   }
   // Como mucho 2 frases marcadas para practicar con la voz (ver frases-chat.ts).
-  reply = limpiarRespuesta(reply);
+  reply = limpiarRespuesta(reply, idioma);
 
   // 4) Guardar la conversación. created_at explícito para que la pregunta
   // quede siempre antes que la respuesta al ordenar. El id de la respuesta
@@ -132,8 +135,8 @@ export async function POST(request: Request) {
   const { data: guardados, error: insertError } = await admin
     .from("english_mensajes")
     .insert([
-      { user_id: user.id, modo, role: "user", content: message, created_at: new Date(ahora).toISOString() },
-      { user_id: user.id, modo, role: "assistant", content: reply, created_at: new Date(ahora + 1).toISOString() },
+      { user_id: user.id, modo, idioma, role: "user", content: message, created_at: new Date(ahora).toISOString() },
+      { user_id: user.id, modo, idioma, role: "assistant", content: reply, created_at: new Date(ahora + 1).toISOString() },
     ])
     .select("id, role");
   if (insertError) console.error("Elim English — no se guardó el historial:", insertError.message);

@@ -4,6 +4,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { esNivel, inglesConfig } from "@/lib/ingles/config";
 import { azureConfigurado } from "@/lib/ingles/azure.server";
 import { frasesDe } from "@/lib/ingles/frases-chat";
+import { idiomaO } from "@/lib/ingles/idiomas";
 import { anonIdValido, COOKIE_PRUEBA } from "@/lib/ingles/prueba.server";
 import { leerSaldo } from "@/lib/ingles/saldo.server";
 import { apartarVoz, devolverVoz, evaluarYExplicar, leerAudio, respuestaSinEvaluar } from "@/lib/ingles/voz.server";
@@ -39,12 +40,13 @@ export async function POST(request: Request) {
 
     const { data: mensaje } = await admin
       .from("english_prueba_mensajes")
-      .select("content")
+      .select("content, idioma")
       .eq("id", mensajeId)
       .eq("anon_id", anonId)
       .eq("role", "assistant")
       .maybeSingle();
-    const texto = mensaje ? frasesDe((mensaje as { content: string }).content)[indice] : undefined;
+    const idiomaPrueba = idiomaO((mensaje as { idioma?: string } | null)?.idioma);
+    const texto = mensaje ? frasesDe((mensaje as { content: string }).content, idiomaPrueba)[indice] : undefined;
     if (!texto) return NextResponse.json({ error: "Frase no encontrada" }, { status: 404 });
 
     const cfg = inglesConfig();
@@ -62,7 +64,7 @@ export async function POST(request: Request) {
     const consumo = consumoData as { origen: "ok" | "limite" | "reclamado" | "saturado"; dia_pacifico: string };
     if (consumo.origen !== "ok") return NextResponse.json({ estado: "limite_prueba" });
 
-    const evaluado = await evaluarYExplicar(audio.wav, texto, "principiante");
+    const evaluado = await evaluarYExplicar(audio.wav, texto, "principiante", idiomaPrueba);
     if (!evaluado.ok) {
       await admin.rpc("english_prueba_devolver_voz", { p_anon: anonId, p_dia: consumo.dia_pacifico });
       if (evaluado.tipo === "error") console.error("Elim English — error de Azure (prueba):", evaluado.detalle);
@@ -72,6 +74,7 @@ export async function POST(request: Request) {
     const { error: insertError } = await admin.from("english_prueba_voz_intentos").insert({
       anon_id: anonId,
       mensaje_id: mensajeId,
+      idioma: idiomaPrueba,
       texto,
       puntaje: evaluado.resultado.puntaje,
       duracion_seg: Math.round(audio.segundos * 10) / 10,
@@ -83,12 +86,13 @@ export async function POST(request: Request) {
   // ── Con cuenta ───────────────────────────────────────────────────────
   const { data: mensaje } = await admin
     .from("english_mensajes")
-    .select("content")
+    .select("content, idioma")
     .eq("id", mensajeId)
     .eq("user_id", user.id)
     .eq("role", "assistant")
     .maybeSingle();
-  const texto = mensaje ? frasesDe((mensaje as { content: string }).content)[indice] : undefined;
+  const idioma = idiomaO((mensaje as { idioma?: string } | null)?.idioma);
+  const texto = mensaje ? frasesDe((mensaje as { content: string }).content, idioma)[indice] : undefined;
   if (!texto) return NextResponse.json({ error: "Frase no encontrada" }, { status: 404 });
 
   const apartado = await apartarVoz(admin, user.id);
@@ -98,7 +102,7 @@ export async function POST(request: Request) {
   }
 
   const nivel = esNivel(nivelPedido) ? nivelPedido : "principiante";
-  const evaluado = await evaluarYExplicar(audio.wav, texto, nivel);
+  const evaluado = await evaluarYExplicar(audio.wav, texto, nivel, idioma);
   if (!evaluado.ok) {
     await devolverVoz(admin, user.id, apartado.dia);
     if (evaluado.tipo === "error") console.error("Elim English — error de Azure (chat):", evaluado.detalle);
@@ -108,6 +112,7 @@ export async function POST(request: Request) {
   const { resultado, sonidos } = evaluado;
   const { error: insertError } = await admin.from("english_pron_intentos").insert({
     user_id: user.id,
+    idioma,
     texto,
     nivel,
     puntaje: resultado.puntaje,

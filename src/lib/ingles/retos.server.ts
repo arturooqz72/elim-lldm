@@ -13,7 +13,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { calcularRacha, fechaEnZona, rachaEfectiva, sumarDias } from "@/lib/palabra/logica";
 import { pedirAlModelo } from "./anthropic.server";
 import { inglesConfig } from "./config";
-import { pedidoRetos, SISTEMA_RETOS } from "./retos-prompts";
+import { pedidoRetos, sistemaRetos } from "./retos-prompts";
+import type { Idioma } from "./idiomas";
 import { hoyPacifico } from "./saldo.server";
 import type { InglesRacha, InglesReto, InglesRetoAvance, InglesRetoFrase } from "@/types";
 
@@ -21,7 +22,7 @@ const TZ = "America/Los_Angeles";
 const TEMAS_RECIENTES = 30;
 /** Si falta el reto de hoy y generarlo falla, no se reintenta en cada visita. */
 const ESPERA_REINTENTO_MS = 10 * 60_000;
-let ultimoIntentoDeEmergencia = 0;
+const ultimoIntentoDeEmergencia: Record<Idioma, number> = { en: 0, fr: 0 };
 
 function texto(v: unknown, max: number): string | null {
   return typeof v === "string" && v.trim().length > 0 && v.trim().length <= max ? v.trim() : null;
@@ -49,9 +50,9 @@ function validarReto(v: unknown, diasPermitidos: Set<string>): InglesReto | null
  * Genera y guarda los retos que falten de `desde` a `desde + dias - 1`, con
  * una sola llamada al modelo. Devuelve cuántos se guardaron.
  */
-export async function asegurarRetos(admin: SupabaseClient, desde: string, dias: number): Promise<number> {
+export async function asegurarRetos(admin: SupabaseClient, desde: string, dias: number, idioma: Idioma): Promise<number> {
   const rango = Array.from({ length: dias }, (_, i) => sumarDias(desde, i));
-  const { data: existentes } = await admin.from("english_retos").select("dia").in("dia", rango);
+  const { data: existentes } = await admin.from("english_retos").select("dia").eq("idioma", idioma).in("dia", rango);
   const hay = new Set(((existentes ?? []) as { dia: string }[]).map((r) => r.dia));
   const faltan = rango.filter((d) => !hay.has(d));
   if (faltan.length === 0) return 0;
@@ -59,11 +60,12 @@ export async function asegurarRetos(admin: SupabaseClient, desde: string, dias: 
   const { data: recientes } = await admin
     .from("english_retos")
     .select("titulo")
+    .eq("idioma", idioma)
     .order("dia", { ascending: false })
     .limit(TEMAS_RECIENTES);
   const temas = ((recientes ?? []) as { titulo: string }[]).map((r) => r.titulo);
 
-  const respuesta = await pedirAlModelo(SISTEMA_RETOS, pedidoRetos(faltan, temas), 600 * faltan.length);
+  const respuesta = await pedirAlModelo(sistemaRetos(idioma), pedidoRetos(faltan, temas), 600 * faltan.length);
   if (!respuesta) return 0;
 
   let lista: unknown;
@@ -82,7 +84,12 @@ export async function asegurarRetos(admin: SupabaseClient, desde: string, dias: 
   if (retos.length === 0) return 0;
 
   // ON CONFLICT DO NOTHING: si dos peticiones generan a la vez, gana la primera.
-  const { error } = await admin.from("english_retos").upsert(retos, { onConflict: "dia", ignoreDuplicates: true });
+  const { error } = await admin
+    .from("english_retos")
+    .upsert(
+      retos.map((r) => ({ ...r, idioma })),
+      { onConflict: "dia,idioma", ignoreDuplicates: true },
+    );
   if (error) {
     console.error("Elim English — no se guardaron los retos:", error.message);
     return 0;
@@ -95,16 +102,25 @@ export async function asegurarRetos(admin: SupabaseClient, desde: string, dias: 
  * genera y se guarda (como mucho un intento cada 10 minutos por servidor,
  * para que una falla del modelo no haga lenta cada visita). null si no hay.
  */
-export async function leerReto(admin: SupabaseClient, dia: string = hoyPacifico()): Promise<InglesReto | null> {
+export async function leerReto(
+  admin: SupabaseClient,
+  idioma: Idioma,
+  dia: string = hoyPacifico(),
+): Promise<InglesReto | null> {
   const leer = async () => {
-    const { data } = await admin.from("english_retos").select("dia, titulo, descripcion, frases").eq("dia", dia).maybeSingle();
+    const { data } = await admin
+      .from("english_retos")
+      .select("dia, titulo, descripcion, frases")
+      .eq("dia", dia)
+      .eq("idioma", idioma)
+      .maybeSingle();
     return (data as InglesReto | null) ?? null;
   };
   const reto = await leer();
   if (reto) return reto;
-  if (Date.now() - ultimoIntentoDeEmergencia < ESPERA_REINTENTO_MS) return null;
-  ultimoIntentoDeEmergencia = Date.now();
-  await asegurarRetos(admin, dia, 1);
+  if (Date.now() - ultimoIntentoDeEmergencia[idioma] < ESPERA_REINTENTO_MS) return null;
+  ultimoIntentoDeEmergencia[idioma] = Date.now();
+  await asegurarRetos(admin, dia, 1, idioma);
   return leer();
 }
 
@@ -117,6 +133,7 @@ export function diaDe(instante: string | Date): string {
 export async function mensajesRetoHoy(
   admin: SupabaseClient,
   userId: string,
+  idioma: Idioma,
   dia: string = hoyPacifico(),
 ): Promise<{ id: string; role: "user" | "assistant"; content: string }[]> {
   // Margen de un día hacia atrás; luego se filtra por día del Pacífico.
@@ -126,6 +143,7 @@ export async function mensajesRetoHoy(
     .select("id, role, content, created_at")
     .eq("user_id", userId)
     .eq("modo", "reto")
+    .eq("idioma", idioma)
     .gte("created_at", desde)
     .order("created_at")
     .limit(100);
@@ -137,11 +155,18 @@ export async function mensajesRetoHoy(
 export async function avanceReto(
   admin: SupabaseClient,
   userId: string,
+  idioma: Idioma,
   dia: string = hoyPacifico(),
 ): Promise<InglesRetoAvance> {
   const [mensajes, { data: completado }] = await Promise.all([
-    mensajesRetoHoy(admin, userId, dia),
-    admin.from("english_retos_completados").select("dia").eq("user_id", userId).eq("dia", dia).maybeSingle(),
+    mensajesRetoHoy(admin, userId, idioma, dia),
+    admin
+      .from("english_retos_completados")
+      .select("dia")
+      .eq("user_id", userId)
+      .eq("dia", dia)
+      .eq("idioma", idioma)
+      .maybeSingle(),
   ]);
   return {
     completado: Boolean(completado),
@@ -154,10 +179,10 @@ export async function avanceReto(
  * Marca el reto de hoy como completado. Devuelve true solo la primera vez
  * (para felicitar una sola vez).
  */
-export async function completarReto(admin: SupabaseClient, userId: string, dia: string): Promise<boolean> {
+export async function completarReto(admin: SupabaseClient, userId: string, dia: string, idioma: Idioma): Promise<boolean> {
   const { data, error } = await admin
     .from("english_retos_completados")
-    .upsert({ user_id: userId, dia }, { onConflict: "user_id,dia", ignoreDuplicates: true })
+    .upsert({ user_id: userId, dia, idioma }, { onConflict: "user_id,dia,idioma", ignoreDuplicates: true })
     .select("dia");
   if (error) {
     console.error("Elim English — no se guardó el reto completado:", error.message);
@@ -179,6 +204,9 @@ export async function leerRacha(admin: SupabaseClient, userId: string, hoy: stri
     admin.from("english_uso_diario").select("dia").eq("user_id", userId).gte("usados", rachaMensajesDia),
     admin.from("english_retos_completados").select("dia").eq("user_id", userId),
   ]);
-  const fechas = [...((uso ?? []) as { dia: string }[]), ...((retos ?? []) as { dia: string }[])].map((f) => f.dia);
+  // Un día cuenta una vez aunque haya completado el reto en los dos idiomas.
+  const fechas = [
+    ...new Set([...((uso ?? []) as { dia: string }[]), ...((retos ?? []) as { dia: string }[])].map((f) => f.dia)),
+  ];
   return rachaDesdeFechas(fechas, hoy);
 }

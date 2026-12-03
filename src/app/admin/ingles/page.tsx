@@ -7,6 +7,8 @@ import { SeccionVoz } from "./SeccionVoz";
 import { SeccionEnganche } from "./SeccionEnganche";
 import { leerEstadisticasEnganche } from "@/lib/ingles/estadisticas-enganche.server";
 import { inglesConfig, pagosActivos } from "@/lib/ingles/config";
+import { leerUsoPorIdioma } from "@/lib/ingles/estadisticas-idioma.server";
+import { SeccionIdiomas } from "./SeccionIdiomas";
 
 export const metadata = { title: "Estadísticas de la Tutora de Idiomas — Admin" };
 
@@ -43,10 +45,11 @@ export default async function EstadisticasInglesPage({ searchParams }: { searchP
   const { dias: diasParam } = await searchParams;
   const numDias = RANGOS.find((r) => String(r) === diasParam) ?? 14;
   const supabase = await createServiceClient();
-  const [{ dias, totales, modos, alLimite, prueba, app, rachas }, voz, enganche] = await Promise.all([
+  const [{ dias, totales, modos, alLimite, prueba, app, rachas }, voz, enganche, porIdioma] = await Promise.all([
     leerEstadisticas(supabase, numDias),
     leerEstadisticasVoz(supabase, numDias),
     leerEstadisticasEnganche(supabase, numDias),
+    leerUsoPorIdioma(supabase, numDias),
   ]);
   const maxMensajes = Math.max(1, ...dias.map((d) => d.mensajes));
 
@@ -79,6 +82,8 @@ export default async function EstadisticasInglesPage({ searchParams }: { searchP
           </Link>
         ))}
       </div>
+
+      <SeccionIdiomas uso={porIdioma} />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <Tarjeta valor={totales.personasVisitaron} titulo="Personas que entraron a /ingles" nota="con o sin cuenta" />

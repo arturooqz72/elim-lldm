@@ -8,7 +8,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { inglesConfig } from "./config";
 import { evaluarPronunciacion } from "./azure.server";
 import { pedirAlModelo } from "./anthropic.server";
-import { pedidoExplicacion, SISTEMA_EXPLICACION } from "./pronunciacion-prompts";
+import { pedidoExplicacion, sistemaExplicacion } from "./pronunciacion-prompts";
+import type { Idioma } from "./idiomas";
 import { sonidosFallados } from "./sonidos";
 import { bytesMaximos, leerWav } from "./wav";
 import type { InglesNivel, InglesSonido, PronResultado } from "@/types";
@@ -92,12 +93,18 @@ export type Evaluado =
   | { ok: false; tipo: "sin_voz" | "error"; detalle: string };
 
 /** Azure + explicación corta en español de la tutora. */
-export async function evaluarYExplicar(wav: ArrayBuffer, texto: string, nivel: InglesNivel): Promise<Evaluado> {
-  const azure = await evaluarPronunciacion(wav, texto);
+export async function evaluarYExplicar(
+  wav: ArrayBuffer,
+  texto: string,
+  nivel: InglesNivel,
+  idioma: Idioma,
+  sonidoFrase: InglesSonido | null = null,
+): Promise<Evaluado> {
+  const azure = await evaluarPronunciacion(wav, texto, idioma);
   if (!azure.ok) return azure;
   const { evaluacion } = azure;
-  const sonidos = sonidosFallados(evaluacion.palabras);
-  const explicacion = await pedirAlModelo(SISTEMA_EXPLICACION, pedidoExplicacion(texto, nivel, evaluacion), 350);
+  const sonidos = sonidosFallados(evaluacion.palabras, idioma, sonidoFrase);
+  const explicacion = await pedirAlModelo(sistemaExplicacion(idioma), pedidoExplicacion(texto, nivel, evaluacion), 350);
   return { ok: true, resultado: { ...evaluacion, sonidosFallados: sonidos, explicacion }, sonidos };
 }
 

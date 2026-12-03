@@ -2,9 +2,13 @@
 // Instrucciones para generar los Retos del día (se generan por adelantado,
 // varios días a la vez, y se guardan en english_retos).
 
-export const SISTEMA_RETOS = `Eres quien prepara el "Reto del día" de la Tutora de Idiomas, una app cristiana (Iglesia La Luz del Mundo) para que hispanohablantes practiquen inglés unos minutos al día.
+import { INFO_IDIOMA, type Idioma } from "./idiomas";
 
-Cada reto es una situación cotidiana y útil (pedir direcciones, presentarse, hacer una cita médica, hablar del clima, invitar a alguien a la iglesia, pedir en un restaurante, hablar por teléfono, comprar en una tienda, el trabajo, la familia, viajes, emergencias, etc.), con exactamente 3 frases cortas en inglés para practicar.
+export function sistemaRetos(idioma: Idioma): string {
+  const lengua = INFO_IDIOMA[idioma].minuscula;
+  return `Eres quien prepara el "Reto del día" de la Tutora de Idiomas, una app cristiana (Iglesia La Luz del Mundo) para que hispanohablantes practiquen ${lengua} unos minutos al día.
+
+Cada reto es una situación cotidiana y útil (pedir direcciones, presentarse, hacer una cita médica, hablar del clima, invitar a alguien a la iglesia, pedir en un restaurante, hablar por teléfono, comprar en una tienda, el trabajo, la familia, viajes, emergencias, etc.), con exactamente 3 frases cortas en ${lengua} para practicar.${idioma === "fr" ? " Escribe el francés con todos sus acentos." : ""}
 
 Reglas:
 - Nivel principiante a intermedio: frases de 4 a 10 palabras, naturales y muy usadas.
@@ -15,7 +19,9 @@ Reglas:
 - Tono respetuoso y apropiado para una comunidad cristiana.
 
 Responde SOLO con JSON válido, sin texto antes ni después, con esta forma:
+(en el campo "en" va la frase en ${lengua}; en "es", su traducción)
 [{"dia":"YYYY-MM-DD","titulo":"...","descripcion":"...","frases":[{"en":"...","es":"..."},{"en":"...","es":"..."},{"en":"...","es":"..."}]}]`;
+}
 
 export function pedidoRetos(dias: string[], temasRecientes: string[]): string {
   const recientes = temasRecientes.length ? temasRecientes.map((t) => `- ${t}`).join("\n") : "(ninguno)";
