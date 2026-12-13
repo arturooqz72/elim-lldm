@@ -6,6 +6,7 @@ import { ScrollText } from "lucide-react";
 import { TEXTO_PARA_TODOS, TEXTO_REGLA_PARTICIPACION } from "@/lib/reglas";
 import { DENOMINACIONES, LIGA_DIAS_CAMBIO, LIGA_MAX_POR_PARTIDA, LIGA_PUNTOS, LIGA_TOPE_DIARIO } from "@/lib/liga/config";
 import { NOMBRE_AMIGOS } from "@/lib/liga/nombre";
+import { LIGA_SOLO_MAX_POR_PARTIDA } from "@/lib/juegos/solo/config";
 
 export const metadata: Metadata = {
   title: "Reglas de los juegos — Elim LLDM",
@@ -48,6 +49,7 @@ export default function ReglasPage() {
           <p>Palabra del Día resuelta: {p.palabraBase} puntos, más {p.palabraPorIntentoSobrante} por cada intento que te sobró.</p>
           <p>Trivia en línea: {p.triviaPorCorrecta} punto por respuesta correcta (máximo {LIGA_MAX_POR_PARTIDA.trivia} por partida).</p>
           <p>La Ruleta en línea: {p.ruletaPorLetra} punto por letra acertada y {p.ruletaPorResolver} por resolver la frase (máximo {LIGA_MAX_POR_PARTIDA.ruleta} por partida).</p>
+          <p>Trivia y Ruleta contra la computadora (modo Solo): la mitad que en línea, al terminar la partida (máximo {LIGA_SOLO_MAX_POR_PARTIDA} por partida).</p>
           <p>Ahorcado: {p.ahorcadoPorPalabra} puntos por palabra ganada.</p>
           <p>Máximo {LIGA_TOPE_DIARIO} puntos por juego al día para cada jugador.</p>
           <p>Las partidas sin iniciar sesión no suman puntos.</p>

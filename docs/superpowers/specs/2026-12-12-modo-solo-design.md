@@ -47,7 +47,7 @@ La Ruleta tiene 33 frases, unas 11 partidas sin repetir. Conviene agregar más.
 
 ## Errores
 
-- Toque doble o dos pestañas: 409 con el estado fresco.
+- Toque doble o dos pestañas: 409 y aviso de recargar la página; la jugada que ganó no se pierde.
 - Fallo de red: mensaje y botón para reintentar; al recargar la partida sigue donde iba.
 - Sin la migración 0088: `/juegos` sigue funcionando, con la tabla Solo vacía.
 

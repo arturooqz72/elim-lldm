@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { Users, Share2 } from "lucide-react";
 import { GameNotifyBell } from "./GameNotifyBell";
 import { BotonReglas } from "./BotonReglas";
+import { BotonesModo } from "./solo/BotonesModo";
 import { ReglasRuleta } from "./ReglasJuegos";
 
 interface PuertaRuletaProps {
@@ -57,10 +57,10 @@ export function PuertaRuleta({
           </div>
           <div>
             <h2 className="text-lg font-bold" style={{ color: "var(--color-text)" }}>
-              La Ruleta en línea
+              La Ruleta
             </h2>
             <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
-              De 2 a 6 jugadores, por turnos
+              Adivina la frase bíblica, por turnos
             </p>
           </div>
         </div>
@@ -81,21 +81,18 @@ export function PuertaRuleta({
       <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
         {jugandoAhora > 0
           ? `${jugandoAhora} ${jugandoAhora === 1 ? "partida jugándose" : "partidas jugándose"} ahora — al entrar se abre una sala para ti`
-          : "Nadie jugando — sé el primero"}
+          : esperando > 0
+            ? "¡Hay alguien esperando rival! Entra en línea para jugar."
+            : "Nadie jugando en línea ahora. Puedes empezar tú o jugar solo."}
       </p>
 
+      <BotonesModo enLinea="/ruleta" solo="/juegos/solo/ruleta" />
+
       <div className="flex items-center gap-2">
-        <Link
-          href="/ruleta"
-          className="flex-1 text-center px-4 py-2.5 rounded-xl text-sm font-bold"
-          style={{ background: "var(--color-primary)", color: "#000" }}
-        >
-          Entrar
-        </Link>
         <button
           type="button"
           onClick={handleInvitar}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold"
+          className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold"
           style={{ background: "rgba(37,211,102,0.1)", color: "#25D366", border: "1px solid rgba(37,211,102,0.25)" }}
         >
           <Share2 size={14} />

@@ -5,6 +5,8 @@
 const SECCIONES: Array<[string, string]> = [
   ["/juegos/palabra", "Palabra del Día"],
   ["/juegos/ahorcado", "Ahorcado"],
+  ["/juegos/solo/trivia", "Trivia (Solo)"],
+  ["/juegos/solo/ruleta", "La Ruleta (Solo)"],
   ["/juegos/jugadores", "Lista de jugadores"],
   ["/juegos", "Juegos"],
   ["/arena-abierta", "Trivia en línea"],

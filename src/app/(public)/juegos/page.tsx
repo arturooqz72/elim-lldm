@@ -8,6 +8,7 @@ import { PuertaRuleta } from "@/components/juegos/PuertaRuleta";
 import { getTablaPosiciones } from "@/lib/juegos/tabla-posiciones.server";
 import { getRankingIndividual } from "@/lib/juegos/ranking-individual.server";
 import { CLAVE_RANKING } from "@/lib/juegos/ahorcado-dificultad";
+import { getTablaSolo } from "@/lib/juegos/solo/tabla.server";
 import { TablaPosiciones } from "@/components/juegos/TablaPosiciones";
 import { JuegosPresence } from "@/components/juegos/JuegosPresence";
 import { getProfile, createClient } from "@/lib/supabase/server";
@@ -20,8 +21,8 @@ import { PalabraAyuda } from "@/components/juegos/palabra/PalabraAyuda";
 import { AvisosJuego, type PerfilAvisos } from "@/components/juegos/liga/AvisosJuego";
 
 export const metadata: Metadata = {
-  title: "Juegos en línea — Elim LLDM",
-  description: "Entra directo a jugar con otros miembros — sin códigos, sin esperar a nadie que organice.",
+  title: "Juegos bíblicos — Elim LLDM",
+  description: "Juega en línea con otras personas o solo contra la computadora.",
 };
 
 async function getGameKeysConNotificacion(userId: string | null): Promise<Set<string>> {
@@ -45,6 +46,8 @@ export default async function JuegosHubPage() {
     notificacionesActivas,
     resumenPalabra,
     tablaLiga,
+    soloTrivia,
+    soloRuleta,
   ] = await Promise.all([
     getEstadoPuertaArenaAbierta(),
     getEstadoPuertaRuleta(),
@@ -54,6 +57,8 @@ export default async function JuegosHubPage() {
     getGameKeysConNotificacion(profile?.id ?? null),
     getResumenHub(profile?.id ?? null),
     getTablaLiga(profile?.id ?? null),
+    getTablaSolo("trivia"),
+    getTablaSolo("ruleta"),
   ]);
 
 
@@ -77,9 +82,9 @@ export default async function JuegosHubPage() {
             </div>
             <div>
               <h1 className="text-4xl font-bold mb-2" style={{ color: "var(--color-text)" }}>
-                Juegos en línea
+                Juegos bíblicos
               </h1>
-              <p style={{ color: "var(--color-text-muted)" }}>Elige una puerta y entra directo — sin códigos</p>
+              <p style={{ color: "var(--color-text-muted)" }}>Juega con otras personas o solo contra la computadora</p>
               <Link href="/reglas" className="inline-block mt-2 text-xs underline" style={{ color: "var(--color-primary)" }}>
                 Reglas de los juegos · todos son bienvenidos
               </Link>
@@ -141,7 +146,7 @@ export default async function JuegosHubPage() {
 
           <div className="flex flex-col gap-4">
             <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--color-text-muted)" }}>
-              Juegos en vivo
+              En línea o solo
             </p>
 
             <div className="flex flex-col gap-3">
@@ -152,9 +157,15 @@ export default async function JuegosHubPage() {
                 notificacionesActivas={notificacionesActivas.has("arena_abierta")}
               />
               <TablaPosiciones
-                titulo="Tabla de posiciones — Trivia en línea"
+                titulo="En línea — Trivia"
                 filas={posicionesArena}
                 currentUserId={profile?.id ?? null}
+              />
+              <TablaPosiciones
+                titulo="Solo — Trivia 🤖"
+                filas={soloTrivia}
+                currentUserId={profile?.id ?? null}
+                vacio="Aún nadie ha terminado una partida contra la computadora. ¡Sé el primero!"
               />
             </div>
 
@@ -166,9 +177,15 @@ export default async function JuegosHubPage() {
                 notificacionesActivas={notificacionesActivas.has("ruleta")}
               />
               <TablaPosiciones
-                titulo="Tabla de posiciones — La Ruleta en línea"
+                titulo="En línea — La Ruleta"
                 filas={posicionesRuleta}
                 currentUserId={profile?.id ?? null}
+              />
+              <TablaPosiciones
+                titulo="Solo — La Ruleta 🤖"
+                filas={soloRuleta}
+                currentUserId={profile?.id ?? null}
+                vacio="Aún nadie ha terminado una partida contra la computadora. ¡Sé el primero!"
               />
             </div>
           </div>
