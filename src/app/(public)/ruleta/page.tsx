@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import { createClient, createServiceClient, getProfile } from "@/lib/supabase/server";
+import { createClient, getProfile } from "@/lib/supabase/server";
 import { peekOpenRoom } from "@/lib/ruleta/room.server";
 import { RuletaRoom, type RoundState } from "@/components/ruleta/RuletaRoom";
 import { EntrarForm } from "@/components/ruleta/EntrarForm";
-import { buildBoardShape } from "@/lib/ruleta/game.server";
+import { loadRoundState } from "@/lib/ruleta/estado-ronda.server";
 import type { RuletaJugador, RuletaSala } from "@/types";
 import type { Metadata } from "next";
 import { AvisosJuego, type PerfilAvisos } from "@/components/juegos/liga/AvisosJuego";
@@ -60,35 +60,7 @@ export default async function RuletaPage() {
   // Si alguien carga/recarga la página después de que la ronda ya empezó,
   // nunca va a recibir el broadcast ROUND_START (ya se disparó antes de que
   // se conectara) — hay que reconstruir el estado actual desde la DB.
-  let initialRound: RoundState | null = null;
-  if (sala.status === "playing" || sala.status === "ronda_fin") {
-    const service = await createServiceClient();
-    const { data: ronda } = await service
-      .from("ruleta_rondas")
-      .select("categoria, frase, letras_adivinadas")
-      .eq("sala_id", sala.id)
-      .eq("ronda_numero", sala.ronda_actual)
-      .maybeSingle();
-
-    if (ronda) {
-      const letrasProbadas = ronda.letras_adivinadas as string[];
-      initialRound = {
-        ronda: sala.ronda_actual,
-        totalRondas: sala.rondas_totales,
-        categoria: ronda.categoria,
-        board: buildBoardShape(ronda.frase, letrasProbadas),
-        letrasProbadas,
-        turnoJugadorId: sala.turno_jugador_id,
-        turnoTerminaEn: sala.turno_termina_en ? new Date(sala.turno_termina_en).getTime() : null,
-        rondaFinTerminaEn: sala.ronda_fin_termina_en ? new Date(sala.ronda_fin_termina_en).getTime() : null,
-        puedeConsonante: sala.puede_consonante,
-        giroUsado: sala.giro_usado,
-        mensaje: sala.status === "ronda_fin" ? "Ronda terminada." : "Partida en curso.",
-        frase: sala.status === "ronda_fin" ? ronda.frase : undefined,
-        spinToSegment: null,
-      };
-    }
-  }
+  const initialRound: RoundState | null = await loadRoundState(sala);
 
   return (
     <>
