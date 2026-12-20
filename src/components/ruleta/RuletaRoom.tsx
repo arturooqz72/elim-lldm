@@ -78,6 +78,48 @@ export function RuletaRoom({
   const [advancing, setAdvancing] = useState(false);
   const jugadorCountRef = useRef(jugadoresIniciales.length);
   const isFirstJugadoresLoad = useRef(true);
+  const phaseRef = useRef<Phase>(phase);
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  // Vuelve a leer del servidor el estado de la sala. Hace falta cuando este
+  // dispositivo se perdió un aviso en vivo (sobre todo el ROUND_START de la
+  // ronda 2 en adelante, si la conexión se reconectó o la pantalla se apagó
+  // un momento): sin esto se quedaba en "Ronda terminada", sin tablero ni
+  // ruleta, mientras el otro jugador seguía jugando.
+  const resyncing = useRef(false);
+  const resync = useCallback(async () => {
+    if (resyncing.current) return;
+    resyncing.current = true;
+    try {
+      const res = await fetch(`/api/ruleta/${sala.codigo}/estado`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { status: RuletaSala["status"]; round: RoundState | null };
+      if (data.status === "finished") {
+        setPhase("finished");
+        return;
+      }
+      if (data.status === "lobby") return;
+      if (!data.round) return;
+      const nuevaFase = phaseFromStatus(data.status);
+      const cambioDeRonda = phaseRef.current !== nuevaFase;
+      setRound((prev) => ({
+        ...data.round!,
+        mensaje:
+          nuevaFase === "playing" && prev && prev.ronda !== data.round!.ronda
+            ? "Nueva frase cargada."
+            : cambioDeRonda || !prev
+              ? data.round!.mensaje
+              : prev.mensaje,
+      }));
+      setPhase(nuevaFase);
+    } catch {
+      // sin conexión — se reintenta en el siguiente aviso
+    } finally {
+      resyncing.current = false;
+    }
+  }, [sala.codigo]);
 
   // Restaurar identidad del jugador desde localStorage — solo hace falta
   // para invitados sin cuenta; si el servidor ya resolvió initialJugadorId
@@ -142,6 +184,19 @@ export function RuletaRoom({
             puedeConsonante: false, giroUsado: false, rondaFinTerminaEn: null,
           });
           setPhase("playing");
+        }
+
+        // Si llega una jugada de la ronda y esta pantalla no está en
+        // "jugando", se perdió el ROUND_START: resincronizar con el servidor
+        // en vez de aplicar el evento sobre un estado viejo.
+        const esJugadaEnCurso =
+          event === "SPIN_RESULT" ||
+          event === "TURN_TIMEOUT" ||
+          ((event === "LETTER_RESULT" || event === "RESOLVE_RESULT") &&
+            (payload as { resuelto?: boolean }).resuelto !== true);
+        if (esJugadaEnCurso && phaseRef.current !== "playing") {
+          void resync();
+          return;
         }
 
         if (event === "SPIN_RESULT") {
@@ -232,13 +287,23 @@ export function RuletaRoom({
       )
       .subscribe();
 
-    channel.subscribe();
+    // Cada vez que el canal (re)conecta, ponerse al día: lo que se haya
+    // transmitido mientras estaba caído no se vuelve a enviar.
+    channel.subscribe((status) => {
+      if (status === "SUBSCRIBED") void resync();
+    });
+
+    function onVisible() {
+      if (document.visibilityState === "visible") void resync();
+    }
+    document.addEventListener("visibilitychange", onVisible);
 
     return () => {
+      document.removeEventListener("visibilitychange", onVisible);
       supabase.removeChannel(channel);
       supabase.removeChannel(jugadoresChannel);
     };
-  }, [sala.codigo, sala.id]);
+  }, [sala.codigo, sala.id, resync]);
 
   // Aviso sonoro cuando alguien se une, mientras seguimos en el lobby
   useEffect(() => {
@@ -382,9 +447,18 @@ export function RuletaRoom({
 
   const handleNextRound = useCallback(async () => {
     setAdvancing(true);
-    await fetch(`/api/ruleta/${sala.codigo}/next-round`, { method: "POST" });
+    try {
+      await fetch(`/api/ruleta/${sala.codigo}/next-round`, { method: "POST" });
+    } catch {
+      // sin conexión — el temporizador vuelve a intentar
+    }
     setAdvancing(false);
-  }, [sala.codigo]);
+    // Si la siguiente ronda ya arrancó (por este aviso o por el del otro
+    // jugador) pero el ROUND_START no llegó aquí, ponerse al día.
+    setTimeout(() => {
+      if (phaseRef.current === "ronda_fin") void resync();
+    }, 1500);
+  }, [sala.codigo, resync]);
 
   const misTurno = jugadorId !== null && round?.turnoJugadorId === jugadorId;
   const miPuntaje = jugadores.find((j) => j.id === jugadorId)?.puntos ?? 0;
