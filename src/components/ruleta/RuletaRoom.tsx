@@ -88,14 +88,29 @@ export function RuletaRoom({
   // ronda 2 en adelante, si la conexión se reconectó o la pantalla se apagó
   // un momento): sin esto se quedaba en "Ronda terminada", sin tablero ni
   // ruleta, mientras el otro jugador seguía jugando.
+  //
+  // Cada aviso en vivo suma 1 a eventSeq. Si llega alguno mientras la
+  // lectura va en camino, la respuesta ya es vieja y se descarta (no debe
+  // pisar una jugada más nueva); si hace falta, se vuelve a leer.
+  const eventSeq = useRef(0);
   const resyncing = useRef(false);
-  const resync = useCallback(async () => {
-    if (resyncing.current) return;
+  const resyncPendiente = useRef(false);
+  const resync = useCallback(async (): Promise<void> => {
+    if (resyncing.current) {
+      resyncPendiente.current = true;
+      return;
+    }
     resyncing.current = true;
+    const seqAlPedir = eventSeq.current;
+    let descartada = false;
     try {
       const res = await fetch(`/api/ruleta/${sala.codigo}/estado`, { cache: "no-store" });
       if (!res.ok) return;
       const data = (await res.json()) as { status: RuletaSala["status"]; round: RoundState | null };
+      if (eventSeq.current !== seqAlPedir) {
+        descartada = true;
+        return;
+      }
       if (data.status === "finished") {
         setPhase("finished");
         return;
@@ -118,6 +133,10 @@ export function RuletaRoom({
       // sin conexión — se reintenta en el siguiente aviso
     } finally {
       resyncing.current = false;
+      const otraVez =
+        resyncPendiente.current || (descartada && phaseRef.current !== "playing");
+      resyncPendiente.current = false;
+      if (otraVez) void resync();
     }
   }, [sala.codigo]);
 
@@ -176,6 +195,7 @@ export function RuletaRoom({
       .channel(`ruleta:${sala.codigo}`)
       .on("broadcast", { event: "*" }, (msg) => {
         const { event, payload } = msg as unknown as { event: string; payload: Record<string, unknown> };
+        eventSeq.current += 1;
 
         if (event === "ROUND_START") {
           const p = payload as unknown as Omit<RoundState, "spinToSegment" | "mensaje" | "puedeConsonante" | "giroUsado">;
