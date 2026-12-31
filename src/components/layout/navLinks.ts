@@ -37,11 +37,17 @@ export interface NavLink {
 export const NAV_LINKS: NavLink[] = [
   { href: "/radio", label: "Radio", icon: Radio },
   {
-    href: "/escuchar",
-    label: "Escuchar en vivo / Instalar app",
+    href: "/videos/8535c92f-4771-45d4-8a5b-7a4a6a24c54d",
+    label: "Cómo instalar la app (video)",
     icon: Smartphone,
     enMas: true,
     destacado: true,
+  },
+  {
+    href: "https://radio.elimlldm.net/public/elim_lldm",
+    label: "Reproductor directo de la radio",
+    icon: Radio,
+    enMas: true,
     documento: true,
   },
   { href: "/saludo", label: "Saludos a la radio", icon: AudioLines },

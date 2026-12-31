@@ -69,16 +69,31 @@ export default async function RadioPage() {
 
         {/* Player — all metadata passed as props, no separate metadata card */}
         <div className="relative z-10 max-w-2xl mx-auto px-4 pb-10 flex flex-col gap-6">
-          {/* Página directa / app instalable. <a> y no <Link>: carga la página
-              completa para que el navegador lea el manifest de Radio Elim. */}
-          <a
-            href="/escuchar"
-            className="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-bold transition-all duration-200 hover:shadow-[0_0_20px_rgba(212,160,23,0.4)]"
-            style={{ background: "var(--color-primary)", color: "#000" }}
-          >
-            <Smartphone size={17} className="shrink-0" />
-            Escuchar en vivo / Instalar app
-          </a>
+          {/* Cómo instalar la app (video) y link directo al reproductor de AzuraCast. */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Link
+              href="/videos/8535c92f-4771-45d4-8a5b-7a4a6a24c54d"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-bold transition-all duration-200 hover:shadow-[0_0_20px_rgba(212,160,23,0.4)]"
+              style={{ background: "var(--color-primary)", color: "#000" }}
+            >
+              <Smartphone size={17} className="shrink-0" />
+              Cómo instalar la app (video)
+            </Link>
+            <a
+              href="https://radio.elimlldm.net/public/elim_lldm"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-bold transition-all duration-200"
+              style={{
+                background: "transparent",
+                color: "var(--color-primary)",
+                border: "1px solid var(--color-primary)",
+              }}
+            >
+              <Radio size={17} className="shrink-0" />
+              Reproductor directo de la radio
+            </a>
+          </div>
 
           <RadioPlayer
             listenerCount={nowPlaying?.listeners.current}
