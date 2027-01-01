@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMaybeRoomContext, useTracks } from "@livekit/components-react";
 import { Track } from "livekit-client";
-import { Radio, Mic, Users, MonitorSpeaker, Loader2, AlertCircle, Square, Play, Pause, Volume2, Copy, Check, MessageCircleHeart } from "lucide-react";
+import { Radio, Mic, Users, MonitorSpeaker, ScreenShare, Loader2, AlertCircle, Square, Play, Pause, Volume2, Copy, Check, MessageCircleHeart } from "lucide-react";
 import {
   AudioMixer,
   captureTabAudio,
@@ -13,11 +13,14 @@ import {
 } from "@/lib/radio-broadcast";
 import { createClient } from "@/lib/supabase/client";
 import { AudioLevelMeter } from "./AudioLevelMeter";
+import { RadioLevelMeter } from "./RadioLevelMeter";
 import type { ProgramaAudio, ProgramaHost, Saludo } from "@/types";
 
 interface SaludoEnVivo extends Saludo {
   signedUrl: string | null;
 }
+
+const SCREEN_AUDIO_KEY = "screen-audio";
 
 type Status = "idle" | "connecting" | "live" | "error";
 
@@ -53,6 +56,10 @@ function ConnectedRadioBroadcastPanel({ platikaId, programaAudios, programaHosts
   const [pcOn, setPcOn] = useState(false);
   const [pcLoading, setPcLoading] = useState(false);
   const [pcVolume, setPcVolume] = useState(1);
+  // Encendido por defecto: si el anfitrión comparte su pantalla con sonido
+  // en la sala, ese sonido también sale a la radio sin otro paso.
+  const [screenOn, setScreenOn] = useState(true);
+  const [screenVolume, setScreenVolume] = useState(1);
 
   const audios = programaAudios ?? [];
   const hosts = programaHosts ?? [];
@@ -127,6 +134,15 @@ function ConnectedRadioBroadcastPanel({ platikaId, programaAudios, programaHosts
   const micTracks = useTracks([{ source: Track.Source.Microphone, withPlaceholder: false }]);
   const localMicTrack = micTracks.find((t) => t.participant.isLocal)?.publication?.track?.mediaStreamTrack;
 
+  // Solo la pantalla propia: la de un invitado no sale al aire por sorpresa.
+  const screenTracks = useTracks([Track.Source.ScreenShare, Track.Source.ScreenShareAudio]).filter(
+    (t) => t.participant.isLocal
+  );
+  const isSharingScreen = screenTracks.some((t) => t.source === Track.Source.ScreenShare);
+  const screenAudioTrack = screenTracks.find((t) => t.source === Track.Source.ScreenShareAudio)?.publication?.track
+    ?.mediaStreamTrack;
+  const screenOnAir = screenOn && !!screenAudioTrack;
+
   function cleanup() {
     recorderRef.current?.stop();
     recorderRef.current = null;
@@ -182,6 +198,19 @@ function ConnectedRadioBroadcastPanel({ platikaId, programaAudios, programaHosts
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [micTracks, micOn, roomOn, micVolume, status]);
+
+  // Manda a la radio el sonido de la pantalla que el anfitrión comparte en la sala
+  useEffect(() => {
+    const mixer = mixerRef.current;
+    if (!mixer || status !== "live") return;
+
+    if (screenOn && screenAudioTrack) {
+      mixer.connect(SCREEN_AUDIO_KEY, new MediaStream([screenAudioTrack]));
+      mixer.setVolume(SCREEN_AUDIO_KEY, screenVolume);
+    } else {
+      mixer.disconnect(SCREEN_AUDIO_KEY);
+    }
+  }, [screenAudioTrack, screenOn, screenVolume, status]);
 
   // Carga los saludos ya dejados para esta transmisión y se suscribe a los
   // nuevos por Realtime, para que aparezcan en la cola sin recargar la
@@ -504,11 +533,70 @@ function ConnectedRadioBroadcastPanel({ platikaId, programaAudios, programaHosts
     mixerRef.current?.setVolume("pc-audio", volume);
   }
 
+  // Se muestra también antes de salir al aire (y al reintentar): si ya se
+  // está compartiendo la pantalla, el anfitrión debe poder apagar su sonido
+  // antes de que llegue a la radio, no después.
+  const screenAudioControl = (
+    <>
+      <SourceToggle
+        icon={ScreenShare}
+        label="Pantalla que comparto"
+        active={screenOn}
+        onToggle={() => setScreenOn((v) => !v)}
+        meterTrack={status !== "live" && screenOnAir ? screenAudioTrack : null}
+      />
+      {screenOnAir && (
+        <div className="flex flex-col gap-1.5 px-0.5">
+          {status === "live" ? (
+            <RadioLevelMeter
+              mixer={mixerRef.current}
+              sourceKey={SCREEN_AUDIO_KEY}
+              soundLabel="Con sonido"
+              silentLabel="Sin sonido"
+            />
+          ) : (
+            <p className="text-[10px]" style={{ color: "var(--color-primary)" }}>
+              El sonido de tu pantalla saldrá a la radio en cuanto entres al aire. Apágalo aquí si no lo quieres.
+            </p>
+          )}
+          <div className="flex items-center gap-2">
+            <Volume2 size={12} style={{ color: "var(--color-text-muted)" }} />
+            <input
+              type="range"
+              min={0}
+              max={2}
+              step={0.05}
+              value={screenVolume}
+              onChange={(e) => setScreenVolume(Number(e.target.value))}
+              className="flex-1 h-1"
+              style={{ accentColor: "var(--color-primary)" }}
+              aria-label="Volumen de la pantalla que comparto"
+            />
+            <span className="text-[10px] w-8 text-right shrink-0" style={{ color: "var(--color-text-muted)" }}>
+              {Math.round(screenVolume * 100)}%
+            </span>
+          </div>
+        </div>
+      )}
+      {screenOn && !screenAudioTrack && (
+        <p
+          className="text-[10px] px-0.5"
+          style={{ color: isSharingScreen ? "var(--color-live)" : "var(--color-text-muted)" }}
+        >
+          {isSharingScreen
+            ? "Tu pantalla se comparte SIN sonido. Deja de compartir, vuelve a compartir y activa la casilla de compartir audio (elige una pestaña o toda la pantalla, no una ventana)."
+            : "Cuando compartas tu pantalla con sonido en la sala, también se oirá en la radio."}
+        </p>
+      )}
+    </>
+  );
+
   if (status === "idle" || status === "connecting") {
     if (audios.length === 0) {
       return (
         <div className="flex flex-col gap-2">
           <MicSoundcheck track={localMicTrack} volume={micVolume} onVolumeChange={setMicVolume} />
+          {screenAudioControl}
           <button
             type="button"
             onClick={startBroadcast}
@@ -543,6 +631,7 @@ function ConnectedRadioBroadcastPanel({ platikaId, programaAudios, programaHosts
     return (
       <div className="flex flex-col gap-2">
         <MicSoundcheck track={localMicTrack} volume={micVolume} onVolumeChange={setMicVolume} />
+        {screenAudioControl}
         <SaludosEnVivoSection
           saludos={saludos}
           activeSaludoId={activeSaludoId}
@@ -620,6 +709,7 @@ function ConnectedRadioBroadcastPanel({ platikaId, programaAudios, programaHosts
           <AlertCircle size={14} className="shrink-0" />
           {errorMsg}
         </div>
+        {screenAudioControl}
         <button
           type="button"
           onClick={startBroadcast}
@@ -657,6 +747,13 @@ function ConnectedRadioBroadcastPanel({ platikaId, programaAudios, programaHosts
         </button>
       </div>
 
+      <div className="flex flex-col gap-1">
+        <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--color-text-muted)" }}>
+          Lo que sale a la radio
+        </span>
+        <RadioLevelMeter mixer={mixerRef.current} soundLabel="Se está escuchando" silentLabel="En silencio" />
+      </div>
+
       <SourceToggle
         icon={Mic}
         label="Mi micrófono"
@@ -684,6 +781,7 @@ function ConnectedRadioBroadcastPanel({ platikaId, programaAudios, programaHosts
         </div>
       )}
       <SourceToggle icon={Users} label="Sala completa" active={roomOn} onToggle={() => setRoomOn((v) => !v)} />
+      {screenAudioControl}
       <SourceToggle
         icon={MonitorSpeaker}
         label="Audio de mi PC"
@@ -712,7 +810,7 @@ function ConnectedRadioBroadcastPanel({ platikaId, programaAudios, programaHosts
         </div>
       )}
 
-      {!micOn && !roomOn && !pcOn && !liveClipPlaying && !bgMusicPlaying && (
+      {!micOn && !roomOn && !pcOn && !screenOnAir && !liveClipPlaying && !bgMusicPlaying && (
         <div
           className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs"
           style={{

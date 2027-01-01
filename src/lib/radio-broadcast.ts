@@ -121,6 +121,41 @@ export class AudioMixer {
     gain.gain.value = clamped;
   }
 
+  /**
+   * Lector de volumen (dB, RMS) de una fuente ya con su volumen aplicado, o
+   * de la mezcla completa que sale a la radio si no se pasa key.
+   */
+  createMeter(key?: string): { readDb: () => number; close: () => void } {
+    const analyser = this.context.createAnalyser();
+    analyser.fftSize = 2048;
+
+    let input: AudioNode;
+    if (key) {
+      if (!this.gains.has(key)) this.setVolume(key, 1);
+      input = this.gains.get(key)!;
+    } else {
+      input = this.context.createMediaStreamSource(this.destination.stream);
+    }
+    input.connect(analyser);
+
+    const data = new Float32Array(analyser.fftSize);
+    return {
+      readDb: () => {
+        analyser.getFloatTimeDomainData(data);
+        let sum = 0;
+        for (const sample of data) sum += sample * sample;
+        return 10 * Math.log10(sum / data.length + 1e-12);
+      },
+      close: () => {
+        try {
+          input.disconnect(analyser);
+        } catch {
+          // ya lo desconectó close() del mixer
+        }
+      },
+    };
+  }
+
   close() {
     this.sources.forEach((source) => source.disconnect());
     this.sources.clear();
